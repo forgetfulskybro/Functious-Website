@@ -20,9 +20,12 @@ async function botRequest(path: string, options: RequestInit) {
   }
 
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
+    const data = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      message?: string;
+    };
     throw new BotApiError(
-      (data as { error?: string }).error || `Bot API error ${res.status}`,
+      data.message || data.error || `Bot API error ${res.status}`,
       res.status,
     );
   }
@@ -524,6 +527,72 @@ export async function getBotForm(guildId: string, formId: string) {
     headers: botHeaders(),
     cache: 'no-store',
   });
+}
+
+export async function getBotWebForm(
+  guildId: string,
+  formId: string,
+  userId?: string | null,
+) {
+  const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+  return botRequest(
+    `/api/guilds/${guildId}/forms/${encodeURIComponent(formId)}/web${query}`,
+    {
+      headers: botHeaders(),
+      cache: 'no-store',
+    },
+  );
+}
+
+export async function submitBotWebForm(
+  guildId: string,
+  formId: string,
+  answers: { questionId: string; value: string }[],
+  userId: string,
+) {
+  return botRequest(
+    `/api/guilds/${guildId}/forms/${encodeURIComponent(formId)}/web/submissions`,
+    {
+      method: 'POST',
+      headers: botHeaders(userId),
+      body: JSON.stringify({ userId, answers }),
+      cache: 'no-store',
+    },
+  );
+}
+
+export async function updateBotWebFormSubmission(
+  guildId: string,
+  formId: string,
+  submissionId: string,
+  answers: { questionId: string; value: string }[],
+  userId: string,
+) {
+  return botRequest(
+    `/api/guilds/${guildId}/forms/${encodeURIComponent(formId)}/web/submissions/${encodeURIComponent(submissionId)}?userId=${encodeURIComponent(userId)}`,
+    {
+      method: 'PATCH',
+      headers: botHeaders(userId),
+      body: JSON.stringify({ answers }),
+      cache: 'no-store',
+    },
+  );
+}
+
+export async function deleteBotWebFormSubmission(
+  guildId: string,
+  formId: string,
+  submissionId: string,
+  userId: string,
+) {
+  return botRequest(
+    `/api/guilds/${guildId}/forms/${encodeURIComponent(formId)}/web/submissions/${encodeURIComponent(submissionId)}?userId=${encodeURIComponent(userId)}`,
+    {
+      method: 'DELETE',
+      headers: botHeaders(userId),
+      cache: 'no-store',
+    },
+  );
 }
 
 export async function updateBotForm(

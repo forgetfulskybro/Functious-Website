@@ -16,7 +16,7 @@ export default function FormsPublishing() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Add at least one question.</li>
           <li>Set a panel channel where members can see and react to the form.</li>
-          <li>Set a review channel where your team will receive submissions.</li>
+          <li>Optionally set a review channel where your team will also receive submissions.</li>
           <li>Optionally configure reviewer roles, required roles, cooldowns, and message templates.</li>
           <li>Preview the panel to check the title, description, color, image, and emoji.</li>
         </ul>
@@ -46,8 +46,8 @@ export default function FormsPublishing() {
       <GuideSection title="What members see">
         <p>
           Members react to the panel with its emoji. The bot opens a DM, introduces the form, and
-          asks each question in order. Answers are collected privately and sent to the review
-          channel when the last question is answered.
+          asks each question in order. Answers are collected privately and become available for
+          review, in your review channel or on the dashboard, when the last question is answered.
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>Short-text and paragraph questions are answered by replying in the DM.</li>
@@ -78,9 +78,10 @@ export default function FormsPublishing() {
 
       <GuideSection title="Reviewing a submission">
         <p>
-          Finished submissions are posted in the review channel. Reviewers can use the reaction
-          controls directly on the review message, or manage reviews with commands. Review messages
-          show up to ten questions per page; the arrow reactions page through longer submissions.
+          Finished submissions are always available on the dashboard, and posted in the review
+          channel when one is set. Reviewers can use the reaction controls directly on the review
+          message, or manage reviews with commands. Review messages show up to ten questions per
+          page; the arrow reactions page through longer submissions.
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li><span className="font-semibold text-white">✅ Accept</span> - approves the submission and updates the review embed.</li>

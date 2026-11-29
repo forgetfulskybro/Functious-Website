@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import type {
   DashboardGuild,
   FluxerGuild,
@@ -318,9 +319,10 @@ export default function FormsClient({
         </div>
 
         <div className="mb-6 rounded-xl border border-orange/10 bg-orange/[0.04] px-4 py-3 text-xs leading-relaxed text-white/50">
-          Forms send questions through DMs, collect answers privately, and send
-          each completed submission to your review channel. Publish an open form
-          to let members start it from the panel reaction.
+          Forms collect answers through bot DMs or a hosted web page, then let
+          you review every submission here. Add a review channel to also post
+          them in Fluxer, and enable the hosted page to share a Fluxer
+          sign-in link with members or anyone.
         </div>
 
         <section className="rounded-2xl bg-bg-card p-6">
@@ -431,6 +433,11 @@ export default function FormsClient({
                           anonymous
                         </span>
                       )}
+                      {form.webFormEnabled && (
+                        <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-white/35">
+                          web form
+                        </span>
+                      )}
                     </div>
 
                     {form.description && (
@@ -463,6 +470,18 @@ export default function FormsClient({
                             inline
                             showId={false}
                           />
+                        </>
+                      )}
+                      {form.webFormEnabled && (
+                        <>
+                          <span className="text-white/15">·</span>
+                          <Link
+                            href={`/forms/${activeGuildId}/${form.id}`}
+                            target="_blank"
+                            className="text-orange-warm/70 transition-colors hover:text-orange-warm"
+                          >
+                            hosted page ↗
+                          </Link>
                         </>
                       )}
                     </div>
@@ -527,6 +546,9 @@ export default function FormsClient({
       {modal && (
         <FormModal
           initial={modal === 'create' ? undefined : modal}
+          guildId={activeGuildId}
+          guildName={userGuild.name}
+          formId={modal === 'create' ? null : modal.id}
           channels={channelOptions}
           roles={roleOptions}
           emojis={data.emojis ?? []}

@@ -194,12 +194,12 @@ export const FEATURES: FeatureData[] = [
     name: 'Forms',
     shortDescription: 'Build private application forms with an interactive editor and a reviewer workflow.',
     fullDescription:
-      'Forms lets you setup any kind of form application in your community. Members start from a panel reaction, answer in DMs, and submissions arrive in a private review channel where reviewers can accept or decline with a reason.',
+      'Forms lets you setup any kind of form application in your community. Members start from a panel reaction, answer in DMs, and submissions can be reviewed on the dashboard or in an optional private review channel where reviewers accept or decline with a reason.',
     capabilities: [
       'Interactive Form Menu with section and question pagination',
       'Short text, paragraph, and multiple-choice questions',
       'Private DM submissions with validation and draft resume',
-      'Panel and review channels, reviewer roles, and required-role access',
+      'Panel channel, optional review channel, reviewer roles, and required-role access',
       'Cooldowns, per-member submission limits, multiple submissions, and anonymous review',
       'Custom panel emoji, color, image, and message templates',
       'Up to 25 forms per community and 50 questions per form',

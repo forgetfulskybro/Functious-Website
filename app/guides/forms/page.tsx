@@ -16,9 +16,9 @@ export default function FormsOverview() {
       <GuideSection title="What Forms can do">
         <p>
           Forms turns a reaction panel into a private application flow. Members react to start,
-          answer questions in DMs, and your reviewers receive each finished submission in a
-          private review channel. Reviewers can accept or decline, and applicants can be notified
-          by DM.
+          answer questions in DMs, and your reviewers review each finished submission on the
+          dashboard or in an optional private review channel. Reviewers can accept or decline,
+          and applicants can be notified by DM.
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
@@ -34,8 +34,9 @@ export default function FormsOverview() {
             in DMs, with required-answer validation and draft resume support.
           </li>
           <li>
-            <span className="font-semibold text-white">Access controls</span> - choose the panel and
-            review channels, reviewer roles, and roles required to start the form.
+            <span className="font-semibold text-white">Access controls</span> - choose the panel
+            channel, an optional review channel, reviewer roles, and roles required to start the
+            form.
           </li>
           <li>
             <span className="font-semibold text-white">Review workflow</span> - accept or decline

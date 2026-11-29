@@ -48,9 +48,12 @@ export interface FormPayload {
   questions: FormQuestion[];
   cooldownMs: number;
   allowMultiple: boolean;
+  allowApplicantChanges: boolean;
   maxSubmissions: number;
   dmApplicant: boolean;
   anonymous: boolean;
+  webFormEnabled: boolean;
+  webFormAccess: 'members' | 'anyone';
   requiredRoleIds: string[];
 }
 
@@ -128,6 +131,9 @@ function formatStatus(status: string | null) {
 
 export function FormModal({
   initial,
+  guildId,
+  guildName,
+  formId,
   channels,
   roles,
   emojis = [],
@@ -136,6 +142,9 @@ export function FormModal({
   onClose,
 }: {
   initial?: GuildForm;
+  guildId: string;
+  guildName?: string | null;
+  formId?: string | null;
   channels: ChannelOption[];
   roles: { id: string; name: string; color?: number }[];
   emojis?: CustomEmoji[];
@@ -187,6 +196,9 @@ export function FormModal({
   const [allowMultiple, setAllowMultiple] = useState(
     initial?.allowMultiple === true,
   );
+  const [allowApplicantChanges, setAllowApplicantChanges] = useState(
+    initial?.allowApplicantChanges === true,
+  );
   const [maxSubmissions, setMaxSubmissions] = useState(() => {
     const max = Math.round(initial?.maxSubmissions ?? 0);
     return Math.min(1000, Math.max(0, max));
@@ -195,6 +207,14 @@ export function FormModal({
     initial?.dmApplicant !== false,
   );
   const [anonymous, setAnonymous] = useState(initial?.anonymous === true);
+  const [webFormEnabled, setWebFormEnabled] = useState(
+    initial?.webFormEnabled === true,
+  );
+  const [webFormAccess, setWebFormAccess] = useState<'members' | 'anyone'>(
+    initial?.webFormAccess === 'anyone' ? 'anyone' : 'members',
+  );
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [origin, setOrigin] = useState('');
   const [questions, setQuestions] = useState<FormQuestion[]>(
     initial?.questions?.length
       ? initial.questions.map(formQuestion)
@@ -308,6 +328,30 @@ export function FormModal({
     });
   }
 
+  const formPath = formId
+    ? `/forms/${guildId}/${formId}`
+    : `/forms/${guildId}/<form>`;
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  async function copyFormLink() {
+    if (!formId) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${formPath}`);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+      showToast('Form link copied', {
+        description: 'Share it with anyone who should respond.',
+      });
+    } catch {
+      showErrorToast('Could not copy link', {
+        description: 'Copy the URL manually instead.',
+      });
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (isBusy) return;
@@ -320,12 +364,6 @@ export function FormModal({
     }
 
     if (status === 'open') {
-      if (!reviewChannelId) {
-        showErrorToast('Review channel required', {
-          description: 'Choose where completed submissions should be reviewed.',
-        });
-        return;
-      }
       if (questions.length === 0) {
         showErrorToast('Question required', {
           description: 'Add at least one question before opening the form.',
@@ -401,9 +439,12 @@ export function FormModal({
         })),
         cooldownMs: Math.round(cooldownHours * 60 * 60 * 1000),
         allowMultiple,
+        allowApplicantChanges,
         maxSubmissions,
         dmApplicant,
         anonymous,
+        webFormEnabled,
+        webFormAccess,
         requiredRoleIds,
       });
     } finally {
@@ -429,7 +470,7 @@ export function FormModal({
               {initial ? 'Edit Form' : 'Create Form'}
             </h2>
             <p className="mt-0.5 text-xs text-white/30">
-              Questions are asked privately in DMs; reviews go to a team channel.
+              Collect answers in DMs or on a hosted page; reviews go to a team channel or the dashboard.
             </p>
           </div>
           <button
@@ -490,15 +531,18 @@ export function FormModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-white/50">
-                  Review channel
+                  Review channel <span className="text-white/25">(optional)</span>
                 </label>
                 <ChannelDropdown
                   channels={channels}
                   value={reviewChannelId}
                   onChangeAction={setReviewChannelId}
                   types={[0]}
-                  placeholder="Where submissions are reviewed"
+                  placeholder="Also post submissions in Fluxer"
                 />
+                <p className="mt-1 text-[10px] text-white/25">
+                  Leave empty to review submissions from this dashboard only.
+                </p>
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-white/50">
@@ -538,6 +582,9 @@ export function FormModal({
                   onMultiChange={setRequiredRoleIds}
                   placeholder="Everyone can apply"
                 />
+                <p className="mt-1 text-[10px] text-white/25">
+                  Only applies to Fluxer submissions and members-only web access.
+                </p>
               </div>
             </div>
 
@@ -731,20 +778,43 @@ export function FormModal({
                         />
                         Required
                       </label>
-                      <div className="flex items-center gap-1.5 text-[10px] text-white/30">
-                        <span>Max length</span>
-                        <div className="w-24">
-                          <NumberInput
-                            compact
-                            value={question.maxLength}
-                            onChange={(value) =>
-                              updateQuestion(question.id, { maxLength: value })
-                            }
-                            min={1}
-                            max={2000}
-                          />
-                        </div>
-                      </div>
+                      {question.type !== 'choice' && (
+                        <>
+                          <div className="flex items-center gap-1.5 text-[10px] text-white/30">
+                            <span>Min length</span>
+                            <div className="w-20">
+                              <NumberInput
+                                compact
+                                value={question.minLength}
+                                onChange={(value) =>
+                                  updateQuestion(question.id, {
+                                    minLength: Math.min(value, question.maxLength),
+                                  })
+                                }
+                                min={0}
+                                max={question.maxLength}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px] text-white/30">
+                            <span>Max length</span>
+                            <div className="w-24">
+                              <NumberInput
+                                compact
+                                value={question.maxLength}
+                                onChange={(value) =>
+                                  updateQuestion(question.id, {
+                                    maxLength: value,
+                                    minLength: Math.min(question.minLength, value),
+                                  })
+                                }
+                                min={1}
+                                max={2000}
+                              />
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                   );
@@ -810,6 +880,12 @@ export function FormModal({
                   set: setAllowMultiple,
                 },
                 {
+                  label: 'Allow response changes',
+                  description: 'Let applicants edit or delete a pending response from the hosted page.',
+                  value: allowApplicantChanges,
+                  set: setAllowApplicantChanges,
+                },
+                {
                   label: 'Anonymous review',
                   description: 'Hide the applicant from review embeds.',
                   value: anonymous,
@@ -820,7 +896,7 @@ export function FormModal({
                   key={option.label}
                   className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-3 py-2.5"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs text-white/70">{option.label}</p>
                     <p className="mt-0.5 text-[10px] text-white/25">
                       {option.description}
@@ -833,6 +909,112 @@ export function FormModal({
                   />
                 </div>
               ))}
+            </div>
+
+            <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-white/45">
+                    Hosted form page
+                  </p>
+                  <p className="mt-1 max-w-md text-[11px] leading-relaxed text-white/30">
+                    Share a link so people can answer in their browser with Fluxer sign-in
+                    instead of through bot DMs. The page uses the same questions and review
+                    workflow.
+                  </p>
+                </div>
+                <Toggle
+                  value={webFormEnabled}
+                  onChangeAction={setWebFormEnabled}
+                  disabled={isBusy}
+                />
+              </div>
+
+              {webFormEnabled && (
+                <div className="mt-4 space-y-4 border-t border-white/5 pt-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-white/50">
+                      Form link
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <code className="min-w-0 flex-1 truncate rounded-lg bg-black/25 px-3 py-2.5 text-[11px] text-white/55">
+                        {origin}
+                        {formPath}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={copyFormLink}
+                        disabled={!formId || isBusy}
+                        className="flex-shrink-0 rounded-lg bg-white/5 px-3 py-2.5 text-[11px] font-medium text-white/65 transition-colors hover:bg-white/10 disabled:opacity-40"
+                      >
+                        {linkCopied ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[10px] text-white/25">
+                      {formId
+                        ? 'This link stays the same when you edit the form.'
+                        : 'The permanent link is created when you save this form.'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-white/50">
+                      Who can respond?
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {[
+                        {
+                          value: 'members' as const,
+                          label: 'Community members',
+                          description: `Only people who joined ${guildName || 'this community'}.`,
+                        },
+                        {
+                          value: 'anyone' as const,
+                          label: 'Anyone with the link',
+                          description: 'Fluxer sign-in required. Member role checks are skipped.',
+                        },
+                      ].map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setWebFormAccess(option.value)}
+                          disabled={isBusy}
+                          className={[
+                            'rounded-lg border px-3 py-2.5 text-left transition-colors',
+                            webFormAccess === option.value
+                              ? 'border-orange/40 bg-orange/[0.08]'
+                              : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05]',
+                          ].join(' ')}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
+                              className={[
+                                'flex h-3.5 w-3.5 items-center justify-center rounded-full border',
+                                webFormAccess === option.value
+                                  ? 'border-orange'
+                                  : 'border-white/25',
+                              ].join(' ')}
+                              aria-hidden="true"
+                            >
+                              {webFormAccess === option.value && (
+                                <span className="h-1.5 w-1.5 rounded-full bg-orange" />
+                              )}
+                            </span>
+                            <span className="text-xs text-white/75">{option.label}</span>
+                          </span>
+                          <span className="mt-1 block pl-5 text-[10px] text-white/30">
+                            {option.description}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-[10px] text-white/25">
+                      Members-only is the default and checks required member roles. Anyone-with-link
+                      responses skip role checks.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <details className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
@@ -1028,6 +1210,8 @@ export function FormSubmissionsModal({
   const [declineTarget, setDeclineTarget] = useState<FormSubmission | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FormSubmission | null>(null);
   const [answerPages, setAnswerPages] = useState<Record<string, number>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showResponseList, setShowResponseList] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1053,6 +1237,14 @@ export function FormSubmissionsModal({
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    setSelectedId((current) =>
+      current && submissions.some((submission) => submission.id === current)
+        ? current
+        : submissions[0]?.id ?? null,
+    );
+  }, [submissions]);
 
   async function decide(
     submission: FormSubmission,
@@ -1133,6 +1325,33 @@ export function FormSubmissionsModal({
     [form.questions],
   );
 
+  const selectedSubmission =
+    submissions.find((submission) => submission.id === selectedId) ??
+    submissions[0] ??
+    null;
+  const selectedAnswerPageCount = selectedSubmission
+    ? Math.max(
+        1,
+        Math.ceil(
+          selectedSubmission.answers.length / SUBMISSION_ANSWERS_PER_PAGE,
+        ),
+      )
+    : 1;
+  const selectedAnswerPage = selectedSubmission
+    ? Math.min(
+        answerPages[selectedSubmission.id] ?? 0,
+        selectedAnswerPageCount - 1,
+      )
+    : 0;
+  const selectedAnswerStart =
+    selectedAnswerPage * SUBMISSION_ANSWERS_PER_PAGE;
+  const visibleSelectedAnswers = selectedSubmission
+    ? selectedSubmission.answers.slice(
+        selectedAnswerStart,
+        selectedAnswerStart + SUBMISSION_ANSWERS_PER_PAGE,
+      )
+    : [];
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
@@ -1143,7 +1362,7 @@ export function FormSubmissionsModal({
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative flex h-[min(620px,90dvh)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-[#160a0a] shadow-2xl">
+      <div className="relative flex h-[min(760px,92dvh)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#160a0a] shadow-2xl">
         <div className="flex flex-shrink-0 items-start justify-between gap-4 border-b border-[#2A1313] px-5 pb-4 pt-5 sm:px-6">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold text-white">
@@ -1183,7 +1402,10 @@ export function FormSubmissionsModal({
               <button
                 key={filter.value}
                 type="button"
-                onClick={() => setStatus(filter.value)}
+                onClick={() => {
+                  setStatus(filter.value);
+                  setShowResponseList(true);
+                }}
                 className={[
                   'rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-colors',
                   status === filter.value
@@ -1204,22 +1426,26 @@ export function FormSubmissionsModal({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+        <div className="min-h-0 flex-1 overflow-hidden">
           {loading ? (
-            <div className="space-y-2">
-              {[0, 1, 2].map((item) => (
-                <div
-                  key={item}
-                  className="h-24 animate-pulse rounded-xl bg-white/[0.04]"
-                />
-              ))}
+            <div className="h-full overflow-y-auto p-5 sm:p-6">
+              <div className="space-y-2">
+                {[0, 1, 2].map((item) => (
+                  <div
+                    key={item}
+                    className="h-24 animate-pulse rounded-xl bg-white/[0.04]"
+                  />
+                ))}
+              </div>
             </div>
           ) : error ? (
-            <p className="rounded-xl bg-red-500/[0.06] px-4 py-6 text-center text-xs text-red-300/80">
-              {error}
-            </p>
+            <div className="h-full overflow-y-auto p-5 sm:p-6">
+              <p className="rounded-xl bg-red-500/[0.06] px-4 py-6 text-center text-xs text-red-300/80">
+                {error}
+              </p>
+            </div>
           ) : submissions.length === 0 ? (
-            <div className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-white/5 bg-white/[0.015] px-6 text-center">
+            <div className="flex h-full flex-col items-center justify-center px-6 text-center">
               <p className="text-sm font-medium text-white/35">
                 No submissions in this view
               </p>
@@ -1228,146 +1454,279 @@ export function FormSubmissionsModal({
               </p>
             </div>
           ) : (
-            <ul className="space-y-2">
-              {submissions.map((submission) => {
-                const answerPageCount = Math.max(
-                  1,
-                  Math.ceil(submission.answers.length / SUBMISSION_ANSWERS_PER_PAGE),
-                );
-                const answerPage = Math.min(
-                  answerPages[submission.id] ?? 0,
-                  answerPageCount - 1,
-                );
-                const answerStart = answerPage * SUBMISSION_ANSWERS_PER_PAGE;
-                const visibleAnswers = submission.answers.slice(
-                  answerStart,
-                  answerStart + SUBMISSION_ANSWERS_PER_PAGE,
-                );
+            <div className="h-full min-h-0 overflow-hidden lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
+              <div
+                className={[
+                  'h-full overflow-y-auto border-b border-white/5 p-3 lg:border-b-0 lg:border-r',
+                  showResponseList ? 'block' : 'hidden',
+                  'lg:block',
+                ].join(' ')}
+              >
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-white/25">
+                    Responses
+                  </p>
+                  <p className="text-[10px] tabular-nums text-white/20">
+                    {submissions.length}
+                  </p>
+                </div>
+                <ul className="space-y-2">
+                  {submissions.map((submission) => {
+                    const profile = submission.userId
+                      ? profiles[submission.userId]
+                      : null;
+                    const displayName = form.anonymous
+                      ? 'Anonymous response'
+                      : profile?.globalName ??
+                        profile?.username ??
+                        (submission.userId || 'Unknown member');
+                    const previewAnswer =
+                      submission.answers.find((answer) => answer.value.trim())
+                        ?.value ?? '';
+                    const preview = previewAnswer.replace(/\s+/g, ' ').trim();
 
-                return (
-                <li
-                  key={submission.id}
-                  className="rounded-xl border border-white/[0.04] bg-white/[0.025] px-4 py-3"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    {form.anonymous ? (
-                      <span className="text-xs text-white/35">
-                        Anonymous response
-                      </span>
-                    ) : submission.userId ? (
-                      <UserBadge
-                        userId={submission.userId}
-                        profile={profiles[submission.userId]}
-                        inline
-                        size="sm"
-                        showId={false}
-                      />
-                    ) : (
-                      <span className="text-xs text-white/35">Unknown member</span>
-                    )}
-                    <span
-                      className={[
-                        'rounded-full border px-2 py-0.5 text-[10px]',
-                        STATUS_STYLES[submission.status ?? ''] ??
-                          STATUS_STYLES.expired,
-                      ].join(' ')}
-                    >
-                      {formatStatus(submission.status)}
-                    </span>
-                    <span className="text-[10px] text-white/25">
-                      {formatSubmissionDate(
-                        submission.submittedAt ?? submission.createdAt,
-                      )}
-                    </span>
-                    <span className="ml-auto font-mono text-[9px] text-white/15">
-                      {submission.id}
-                    </span>
-                  </div>
-
-                  {submission.answers.length > 0 && (
-                    <div className="mt-3 border-t border-white/5 pt-3">
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <p className="text-[10px] font-semibold uppercase tracking-widest text-white/25">
-                          Answers
-                        </p>
-                        <p className="text-[10px] text-white/20">
-                          {submission.answers.length} total
-                        </p>
-                      </div>
-                      <dl className="space-y-1.5">
-                        {visibleAnswers.map((answer) => (
-                          <div
-                            key={`${submission.id}-${answer.questionId}`}
-                            className="grid grid-cols-1 gap-0.5 text-xs sm:grid-cols-[180px_1fr]"
-                          >
-                            <dt className="truncate text-white/30">
-                              {questions.get(answer.questionId) ?? answer.questionId}
-                            </dt>
-                            <dd className="whitespace-pre-wrap text-white/65">
-                              {answer.value || '-'}
-                            </dd>
+                    return (
+                      <li key={submission.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedId(submission.id);
+                            setShowResponseList(false);
+                          }}
+                          className={[
+                            'w-full rounded-xl border px-3 py-3 text-left transition-colors',
+                            selectedSubmission?.id === submission.id
+                              ? 'border-orange/30 bg-orange/[0.08]'
+                              : 'border-white/[0.04] bg-white/[0.025] hover:border-white/10 hover:bg-white/[0.04]',
+                          ].join(' ')}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="min-w-0 truncate text-xs font-medium text-white/75">
+                              {displayName}
+                            </p>
+                            <span
+                              className={[
+                                'flex-shrink-0 rounded-full border px-2 py-0.5 text-[10px]',
+                                STATUS_STYLES[submission.status ?? ''] ??
+                                  STATUS_STYLES.expired,
+                              ].join(' ')}
+                            >
+                              {formatStatus(submission.status)}
+                            </span>
                           </div>
-                        ))}
-                      </dl>
-                      {answerPageCount > 1 && (
-                        <div className="mt-3 border-t border-white/5 pt-2">
-                          <Pagination
-                            page={answerPage}
-                            totalPages={answerPageCount}
-                            total={submission.answers.length}
-                            pageSize={SUBMISSION_ANSWERS_PER_PAGE}
-                            onChange={(nextPage) =>
-                              setAnswerPages((pages) => ({
-                                ...pages,
-                                [submission.id]: nextPage,
-                              }))
-                            }
+                          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-white/25">
+                            <span>
+                              {formatSubmissionDate(
+                                submission.submittedAt ?? submission.createdAt,
+                              )}
+                            </span>
+                            <span className="text-white/15">·</span>
+                            <span>
+                              {submission.answers.length} answer
+                              {submission.answers.length === 1 ? '' : 's'}
+                            </span>
+                          </p>
+                          {preview && (
+                            <p className="mt-2 line-clamp-2 break-words text-[11px] leading-relaxed text-white/35">
+                              {preview}
+                            </p>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <div
+                key={`${selectedSubmission?.id ?? 'empty'}-${showResponseList ? 'list' : 'detail'}-${selectedAnswerPage}`}
+                className={[
+                  'h-full min-h-0 overflow-y-auto p-5 sm:p-6',
+                  showResponseList ? 'hidden' : 'block',
+                  'lg:block',
+                ].join(' ')}
+              >
+                <div className="sticky top-0 z-10 -mx-5 -mt-5 mb-4 border-b border-white/5 bg-[#160a0a]/95 px-5 py-3 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6 lg:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowResponseList(true)}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-white/40 transition-colors hover:text-white/70"
+                  >
+                    ← All responses
+                  </button>
+                </div>
+
+                {selectedSubmission ? (
+                  <div>
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/5 pb-4">
+                      <div className="min-w-0">
+                        {form.anonymous ? (
+                          <p className="text-sm font-medium text-white/55">
+                            Anonymous response
+                          </p>
+                        ) : selectedSubmission.userId ? (
+                          <UserBadge
+                            userId={selectedSubmission.userId}
+                            profile={profiles[selectedSubmission.userId]}
+                            size="md"
+                            showId={false}
                           />
+                        ) : (
+                          <p className="text-sm text-white/35">
+                            Unknown member
+                          </p>
+                        )}
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <span
+                            className={[
+                              'rounded-full border px-2 py-0.5 text-[10px]',
+                              STATUS_STYLES[selectedSubmission.status ?? ''] ??
+                                STATUS_STYLES.expired,
+                            ].join(' ')}
+                          >
+                            {formatStatus(selectedSubmission.status)}
+                          </span>
+                          <span className="text-[10px] text-white/30">
+                            {formatSubmissionDate(
+                              selectedSubmission.submittedAt ??
+                                selectedSubmission.createdAt,
+                            )}
+                          </span>
+                          <span className="font-mono text-[9px] text-white/15">
+                            {selectedSubmission.id}
+                          </span>
                         </div>
-                      )}
+                      </div>
+                      <p className="flex-shrink-0 rounded-lg bg-white/[0.03] px-2.5 py-1.5 text-[10px] text-white/30">
+                        {selectedSubmission.answers.length} answer
+                        {selectedSubmission.answers.length === 1 ? '' : 's'}
+                      </p>
                     </div>
-                  )}
 
-                  {submission.reason && (
-                    <p className="mt-2 border-t border-white/5 pt-2 text-[11px] text-red-300/70">
-                      Reason: {submission.reason}
-                    </p>
-                  )}
+                    {selectedSubmission.answers.length > 0 ? (
+                      <div className="mt-5">
+                        <div className="mb-3 flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-semibold uppercase tracking-widest text-white/25">
+                            Answers
+                          </p>
+                          {selectedAnswerPageCount > 1 && (
+                            <p className="text-[10px] text-white/20">
+                              Page {selectedAnswerPage + 1} of{' '}
+                              {selectedAnswerPageCount}
+                            </p>
+                          )}
+                        </div>
+                        <dl className="space-y-3">
+                          {visibleSelectedAnswers.map((answer, index) => {
+                            const prompt =
+                              questions.get(answer.questionId) ??
+                              'Question unavailable';
+                            return (
+                              <div
+                                key={`${selectedSubmission.id}-${answer.questionId}-${index}`}
+                                className="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3.5 sm:p-4"
+                              >
+                                <div className="flex items-start gap-2.5">
+                                  <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-white/5 text-[10px] font-medium tabular-nums text-white/30">
+                                    {selectedAnswerStart + index + 1}
+                                  </span>
+                                  <dt className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13px] font-medium leading-relaxed text-white/70">
+                                    {prompt}
+                                  </dt>
+                                </div>
+                                <dd className="mt-2.5 rounded-lg bg-black/20 px-3.5 py-3">
+                                  {answer.value.trim() ? (
+                                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-white/80">
+                                      {answer.value}
+                                    </p>
+                                  ) : (
+                                    <p className="text-xs italic text-white/25">
+                                      No answer
+                                    </p>
+                                  )}
+                                </dd>
+                              </div>
+                            );
+                          })}
+                        </dl>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2">
-                    {submission.status === 'pending' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => decide(submission, 'accepted')}
-                          disabled={!!decidingId || !!deletingId}
-                          className="rounded-lg bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:opacity-40"
-                        >
-                          {decidingId === submission.id ? 'Saving…' : 'Accept'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeclineTarget(submission)}
-                          disabled={!!decidingId || !!deletingId}
-                          className="rounded-lg bg-red-500/10 px-3 py-1.5 text-[11px] font-medium text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
-                        >
-                          Decline
-                        </button>
-                      </>
+                        {selectedAnswerPageCount > 1 && (
+                          <div className="mt-4 border-t border-white/5 pt-2">
+                            <Pagination
+                              page={selectedAnswerPage}
+                              totalPages={selectedAnswerPageCount}
+                              total={selectedSubmission.answers.length}
+                              pageSize={SUBMISSION_ANSWERS_PER_PAGE}
+                              onChange={(nextPage) =>
+                                setAnswerPages((pages) => ({
+                                  ...pages,
+                                  [selectedSubmission.id]: nextPage,
+                                }))
+                              }
+                            />
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="mt-5 rounded-xl border border-dashed border-white/5 bg-white/[0.015] px-4 py-8 text-center text-xs text-white/25">
+                        No answers were recorded for this response.
+                      </p>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(submission)}
-                      disabled={!!decidingId || !!deletingId}
-                      className="ml-auto rounded-lg px-2 py-1.5 text-[11px] text-white/25 transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:opacity-40"
-                    >
-                      {deletingId === submission.id ? 'Deleting…' : 'Delete'}
-                    </button>
+
+                    {selectedSubmission.reason && (
+                      <p className="mt-4 whitespace-pre-wrap break-words rounded-xl border border-red-500/10 bg-red-500/[0.04] px-3.5 py-2.5 text-[11px] leading-relaxed text-red-300/70">
+                        Reason: {selectedSubmission.reason}
+                      </p>
+                    )}
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/5 pt-4">
+                      {selectedSubmission.status === 'pending' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              decide(selectedSubmission, 'accepted')
+                            }
+                            disabled={!!decidingId || !!deletingId}
+                            className="rounded-lg bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:opacity-40"
+                          >
+                            {decidingId === selectedSubmission.id
+                              ? 'Saving…'
+                              : 'Accept'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeclineTarget(selectedSubmission)
+                            }
+                            disabled={!!decidingId || !!deletingId}
+                            className="rounded-lg bg-red-500/10 px-3 py-1.5 text-[11px] font-medium text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
+                          >
+                            Decline
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(selectedSubmission)}
+                        disabled={!!decidingId || !!deletingId}
+                        className="ml-auto rounded-lg px-2 py-1.5 text-[11px] text-white/25 transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:opacity-40"
+                      >
+                        {deletingId === selectedSubmission.id
+                          ? 'Deleting…'
+                          : 'Delete'}
+                      </button>
+                    </div>
                   </div>
-                </li>
-                );
-              })}
-            </ul>
+                ) : (
+                  <div className="flex h-full min-h-[200px] items-center justify-center text-center">
+                    <p className="max-w-xs text-xs text-white/25">
+                      Select a response to view its answers.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>

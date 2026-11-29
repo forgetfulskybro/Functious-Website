@@ -316,9 +316,12 @@ export interface GuildForm {
   questions: FormQuestion[];
   cooldownMs: number | null;
   allowMultiple: boolean;
+  allowApplicantChanges: boolean;
   maxSubmissions: number;
   dmApplicant: boolean;
   anonymous: boolean;
+  webFormEnabled: boolean;
+  webFormAccess: 'members' | 'anyone';
   requiredRoleIds: string[];
   createdBy: string | null;
   createdAt: number | null;

@@ -156,8 +156,9 @@ export default function FormsMenu() {
           is a draft, open, or closed.
         </p>
         <p>
-          Opening a form requires at least one question, a panel channel, and a review channel.
-          Publishing the panel also requires the form to be open.
+          Opening a form requires at least one question and a panel channel, unless the hosted
+          page is enabled. A review channel is optional because submissions can always be
+          reviewed from the dashboard. Publishing the panel also requires the form to be open.
         </p>
       </GuideSection>
     </GuidePage>
