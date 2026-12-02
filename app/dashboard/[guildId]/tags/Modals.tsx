@@ -26,6 +26,7 @@ export interface TagEntry {
   trigger?: boolean;
   anyTrigger?: boolean;
   triggerBots?: boolean;
+  triggerEdits?: boolean;
   triggerRegex?: string | null;
   triggerRegexFlags?: string;
   triggerContent?: 'messages' | 'embeds' | 'both';
@@ -126,6 +127,7 @@ export function TagModal({
         : 'off'
   );
   const [triggerBots, setTriggerBots] = useState(initial?.triggerBots !== false);
+  const [triggerEdits, setTriggerEdits] = useState(initial?.triggerEdits === true);
   const [triggerRegex, setTriggerRegex] = useState(initial?.triggerRegex ?? '');
   const [triggerRegexFlags, setTriggerRegexFlags] = useState(
     initial?.triggerRegexFlags ?? DEFAULT_TRIGGER_REGEX_FLAGS
@@ -217,6 +219,7 @@ export function TagModal({
         trigger: triggerMode === 'trigger',
         anyTrigger: triggerMode === 'anywhere',
         triggerBots,
+        triggerEdits,
         triggerRegex: triggerRegex.trim() ? triggerRegex : null,
         triggerRegexFlags,
         triggerContent,
@@ -480,6 +483,22 @@ export function TagModal({
               )}
 
               {triggerEnabled && (
+                <div className="mt-3 flex items-center justify-between gap-4 border-t border-white/5 pt-3">
+                  <div>
+                    <p className="text-xs font-medium text-white/70">Edited messages</p>
+                    <p className="mt-0.5 text-[10px] text-white/30">
+                      Also run this tag when a message is edited.
+                    </p>
+                  </div>
+                  <Toggle
+                    value={triggerEdits}
+                    onChangeAction={setTriggerEdits}
+                    disabled={busy}
+                  />
+                </div>
+              )}
+
+              {triggerEnabled && (
                 <div className="mt-3 flex flex-col gap-2.5 border-t border-white/5 pt-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-xs font-medium text-white/70">Trigger content</p>
@@ -724,6 +743,7 @@ export function TagViewModal({
                 ` · 🔔 ${tag.anyTrigger ? 'anywhere trigger' : 'trigger word'}`}
               {(tag.trigger || tag.anyTrigger) && ` · ${triggerContentLabel}`}
               {tag.triggerBots === false && ' · 🤖 bot triggers off'}
+              {(tag.trigger || tag.anyTrigger) && tag.triggerEdits === true && ' · ✏️ edit triggers on'}
               {(tag.uses ?? 0) > 0 &&
                 ` · ${tag.uses} use${tag.uses === 1 ? '' : 's'}`}
             </p>

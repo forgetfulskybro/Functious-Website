@@ -35,6 +35,7 @@ function mapTags(raw: any[]): TagEntry[] {
     trigger: t.trigger === true,
     anyTrigger: t.anyTrigger === true,
     triggerBots: t.triggerBots !== false,
+    triggerEdits: t.triggerEdits === true,
     triggerRegex:
       typeof t.triggerRegex === 'string' && t.triggerRegex.trim()
         ? t.triggerRegex
@@ -141,7 +142,7 @@ export default function TagsClient({
               <h2 className="text-xs font-semibold uppercase tracking-widest text-white/45">
                 Custom Tags
               </h2>
-              <p className="mt-0.5 text-[10px] text-white/20">Text, embed & Rune script · per-tag bot and content triggers</p>
+              <p className="mt-0.5 text-[10px] text-white/20">Text, embed & Rune script · per-tag bot, edit and content triggers</p>
             </div>
             {!loading && (
               <button
@@ -203,6 +204,11 @@ export default function TagsClient({
                       {(tag.trigger || tag.anyTrigger) && tag.triggerBots === false && (
                         <span className="ml-1.5 rounded bg-white/5 px-1.5 py-0.5 align-middle text-[10px] font-medium text-white/40">
                           bots off
+                        </span>
+                      )}
+                      {(tag.trigger || tag.anyTrigger) && tag.triggerEdits === true && (
+                        <span className="ml-1.5 rounded bg-white/5 px-1.5 py-0.5 align-middle text-[10px] font-medium text-white/40">
+                          edits on
                         </span>
                       )}
                     </p>
