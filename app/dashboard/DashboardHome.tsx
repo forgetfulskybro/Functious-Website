@@ -254,7 +254,7 @@ export default function DashboardHome({ user, guilds, currentPage }: Props) {
                       alt={guild.name}
                       width={40}
                       height={40}
-                      className="rounded-xl flex-shrink-0 opacity-50 group-hover:opacity-80 transition-opacity"
+                      className="h-10 w-10 rounded-xl object-cover flex-shrink-0 opacity-50 group-hover:opacity-80 transition-opacity"
                     />
                   ) : (
                     <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white/30 text-sm font-bold flex-shrink-0">

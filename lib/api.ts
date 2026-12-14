@@ -85,7 +85,8 @@ export async function filterBotGuilds(guildIds: string[]): Promise<string[]> {
     });
     const data = await res.json();
     return data.present ?? [];
-  } catch {
+  } catch (err) {
+    console.error('[filterBotGuilds] failed:', err);
     return [];
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { getSession, safeNextPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { platformLabel, type Platform } from '@/lib/platform';
@@ -18,6 +19,20 @@ function isAuthPath(path: string): boolean {
   );
 }
 
+function PlatformMark({ platform }: { platform: Platform }) {
+  return (
+    <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/15">
+      <Image
+        src={platform === 'fluxer' ? '/fluxer-icon.png' : '/strafe-icon.png'}
+        alt=""
+        width={40}
+        height={40}
+        className="h-full w-full object-cover"
+      />
+    </span>
+  );
+}
+
 function LoginOption({
   platform,
   href,
@@ -25,44 +40,30 @@ function LoginOption({
   platform: Platform;
   href: string;
 }) {
-  const strafe = platform === 'strafe';
-
   return (
     <a
       href={href}
-      className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 transition-all hover:border-orange/40 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
+      className="group flex items-center gap-4 rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3.5 transition-colors hover:border-orange/30 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
     >
-      <span
-        className={[
-          'flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ring-1',
-          strafe
-            ? 'bg-sky-500/15 text-sky-300 ring-sky-400/25'
-            : 'bg-orange/15 text-orange-warm ring-orange/25',
-        ].join(' ')}
-      >
-        {strafe ? (
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M4 7h16M4 12h11M4 17h7" strokeLinecap="round" />
-            <path d="M17 15l4 3-4 3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" />
-            <path d="M8 14c2 2 6 2 8 0M9 9.5h.01M15 9.5h.01" strokeLinecap="round" />
-          </svg>
-        )}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-white">
+      <PlatformMark platform={platform} />
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block text-sm font-semibold text-white/90 group-hover:text-white">
           Continue with {platformLabel(platform)}
         </span>
-        <span className="mt-0.5 block text-xs text-white/40">
-          {strafe
-            ? 'Manage Functious in your Strafe spaces.'
-            : 'Manage Functious in your Fluxer communities.'}
+        <span className="mt-0.5 block text-xs text-white/35">
+          {platform === 'fluxer'
+            ? 'Sign in to manage your Fluxer communities.'
+            : 'Sign in to manage your Strafe spaces.'}
         </span>
       </span>
-      <svg viewBox="0 0 24 24" className="h-4 w-4 flex-shrink-0 text-white/20 transition-colors group-hover:text-orange/60" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4 flex-shrink-0 text-white/20 transition-colors group-hover:text-orange/60"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
         <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </a>
@@ -84,17 +85,17 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg-dark px-4 py-16">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            Log in to Functious
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#160a0a] shadow-2xl">
+        <div className="border-b border-white/5 px-5 py-5 text-center">
+          <h1 className="text-lg font-semibold text-white">
+            Choose your platform
           </h1>
-          <p className="mt-2 text-sm text-white/40">
-            Choose the platform where you use Functious.
+          <p className="mt-1 text-xs text-white/40">
+            Pick the platform you want to sign into.
           </p>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-2 p-4">
           <LoginOption
             platform="fluxer"
             href={`/api/auth/login?platform=fluxer&next=${encodeURIComponent(destination)}`}
@@ -105,8 +106,8 @@ export default async function LoginPage({
           />
         </div>
 
-        <p className="mt-8 text-center text-xs text-white/25">
-          You can sign in with the other platform at any time.
+        <p className="border-t border-white/5 px-5 py-3 text-center text-[11px] text-white/25">
+          You will be redirected to the platform to authorize Functious.
         </p>
       </div>
     </main>
