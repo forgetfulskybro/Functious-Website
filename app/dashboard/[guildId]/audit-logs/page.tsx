@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getSession, getSessionGuilds, canManageGuild } from '@/lib/auth';
 import { filterBotGuilds } from '@/lib/api';
-import { vanta } from '@/lib/vanta';
-import { filter, and, timeRange } from '@vanta-dev/node';
+import { getVanta } from '@/lib/vanta';
+import { filter, and, timeRange, type Vanta } from '@vanta-dev/node';
 import AuditLogsPage from './AuditLogsClient';
 
 export const metadata: Metadata = {
   title: 'Audit Logs',
-    description: 'Community setting changes and configuration history.',
+    description: 'Dashboard setting changes and configuration history.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -69,12 +69,15 @@ function normalizeEvent(raw: any): AuditLogEvent | null {
   };
 }
 
-async function loadAuditLogs(guildId: string): Promise<AuditLogEvent[]> {
+async function loadAuditLogs(
+  client: Vanta,
+  guildId: string,
+): Promise<AuditLogEvent[]> {
   try {
     const end = new Date();
     const start = new Date(end.getTime() - 90 * 24 * 60 * 60 * 1000);
 
-    const res = await vanta.queryEvents({
+    const res = await client.queryEvents({
       filters: and(
         filter('type', 'equals', 'setting.updated'),
         filter('groupId', 'equals', guildId)
@@ -114,7 +117,10 @@ export default async function Page({
       botPresent: botGuildSet.has(g.id),
     }));
 
-  const events = await loadAuditLogs(guildId);
+  const events = await loadAuditLogs(
+    getVanta(session.platform ?? 'fluxer'),
+    guildId,
+  );
 
   return (
     <AuditLogsPage

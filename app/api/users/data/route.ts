@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/dashboardRouteAuth';
+import { botApiFetch as botFetch } from '@/lib/botApiRoute';
 
-const BOT_API_URL = process.env.BOT_API_URL ?? 'http://localhost:4000';
-const BOT_API_KEY = process.env.BOT_API_KEY ?? '';
 const CONFIRM_PHRASE = 'DELETE EVERYTHING';
 const SELECTED_CONFIRM_PHRASE = 'DELETE SELECTED';
 const MAX_SELECTED_ITEMS = 100;
@@ -23,24 +22,11 @@ type SelectedItem = {
   guildId?: string;
 };
 
-function botHeaders() {
-  return { 'Content-Type': 'application/json', 'x-api-key': BOT_API_KEY };
-}
-
-async function botFetch(url: string, options?: RequestInit) {
-  const res = await fetch(url, options);
-  const contentType = res.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) {
-    throw new Error(`Bot API returned a non-JSON response (status ${res.status}).`);
-  }
-  return res;
-}
-
 function forwardJson(data: unknown, status: number) {
   return NextResponse.json(data, {
     status,
-    headers: { 'Cache-Control': 'no-store' },
-  });
+    headers: { 'Cache-Control': 'no-store' }
+    });
 }
 
 function parseSelectedItems(value: unknown): SelectedItem[] | null {
@@ -77,8 +63,8 @@ export async function GET() {
 
   try {
     const res = await botFetch(
-      `${BOT_API_URL}/api/users/${encodeURIComponent(auth.session.user.id)}/data`,
-      { headers: botHeaders(), cache: 'no-store' },
+      `/api/users/${encodeURIComponent(auth.session.user.id)}/data`,
+      { cache: 'no-store' },
     );
     const data = await res.json().catch(() => ({}));
     return forwardJson(data, res.status);
@@ -136,16 +122,15 @@ export async function DELETE(req: NextRequest) {
 
   try {
     const res = await botFetch(
-      `${BOT_API_URL}/api/users/${encodeURIComponent(auth.session.user.id)}/data`,
+      `/api/users/${encodeURIComponent(auth.session.user.id)}/data`,
       {
         method: 'DELETE',
-        headers: botHeaders(),
         body: JSON.stringify({
           confirm: true,
           confirmation,
           confirmUserId,
-          ...(selectedItems ? { items: selectedItems } : {}),
-        }),
+          ...(selectedItems ? { items: selectedItems } : {})
+    }),
         cache: 'no-store',
       },
     );

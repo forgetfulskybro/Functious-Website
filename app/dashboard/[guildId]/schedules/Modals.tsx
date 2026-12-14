@@ -562,7 +562,7 @@ export function ScheduleModal({
                       type="text"
                       value={gwRequirement}
                       onChange={(e) => setGwRequirement(e.target.value)}
-                      placeholder="Must boost the community"
+                      placeholder="Must boost the server"
                       maxLength={500}
                       className="w-full bg-white/5 rounded-lg px-3 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-orange"
                     />

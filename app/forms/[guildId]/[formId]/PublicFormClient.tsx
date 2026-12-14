@@ -4,6 +4,13 @@ import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { FluxerUser, FormQuestion } from '@/lib/types';
+import {
+  platformAvatarUrl,
+  platformGuildIconUrl,
+  platformLabel,
+  platformTerms,
+  type Platform,
+} from '@/lib/platform';
 
 export interface PublicFormData {
   form: {
@@ -37,17 +44,9 @@ export interface PublicFormData {
   reason: string | null;
 }
 
-function userHandle(user: FluxerUser): string {
+function userHandle(user: FluxerUser, platform: Platform): string {
+  if (platform === 'strafe') return `@${user.username}`;
   return `@${user.username}${user.discriminator ? `#${user.discriminator}` : ''}`;
-}
-
-function avatarUrl(user: FluxerUser): string {
-  if (!user.avatar) {
-    const index = Number(BigInt(user.id) >> BigInt(22)) % 6;
-    return `https://fluxerstatic.com/avatars/${index}.png`;
-  }
-  const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
-  return `https://fluxerusercontent.com/avatars/${user.id}/${user.avatar}.${ext}?size=64`;
 }
 
 function plainMessage(message: string) {
@@ -75,7 +74,7 @@ function formatRemaining(timestamp: number): string | null {
   return `${days} day${days === 1 ? '' : 's'}`;
 }
 
-function gateCopy(reason: string | null, guildName: string) {
+function gateCopy(reason: string | null, guildName: string, terms: ReturnType<typeof platformTerms>) {
   switch (reason) {
     case 'disabled':
       return {
@@ -90,7 +89,7 @@ function gateCopy(reason: string | null, guildName: string) {
     case 'members':
       return {
         title: 'Members only',
-        body: `Only members of ${guildName} can respond. Join the community, then reload this page.`,
+        body: `Only members of ${guildName} can respond. Join this ${terms.noun}, then reload this page.`,
       };
     case 'roles':
       return {
@@ -187,12 +186,17 @@ const QUESTIONS_PER_PAGE = 10;
 export default function PublicFormClient({
   data,
   user,
+  platform,
 }: {
   data: PublicFormData;
   user: FluxerUser | null;
+  platform: Platform;
 }) {
   const form = data.form;
-  const guildName = data.guild.name ?? 'this community';
+  const terms = platformTerms(platform);
+  const platformName = platformLabel(platform);
+  const guildName = data.guild.name ?? `this ${terms.noun}`;
+  const userAvatar = user ? platformAvatarUrl(platform, user.id, user.avatar) : null;
   const [answers, setAnswers] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     for (const answer of data.submission?.answers ?? []) {
@@ -218,9 +222,7 @@ export default function PublicFormClient({
 
   const nextPath = `/forms/${form.guildId}/${form.id}`;
   const loginHref = `/api/auth/login?next=${encodeURIComponent(nextPath)}`;
-  const guildIcon = data.guild.icon
-    ? `https://fluxerusercontent.com/icons/${data.guild.id}/${data.guild.icon}.png?size=32`
-    : null;
+  const guildIcon = platformGuildIconUrl(platform, data.guild.id, data.guild.icon);
 
   const totalQuestions = form.questions.length;
   const answeredCount = form.questions.filter(
@@ -236,7 +238,7 @@ export default function PublicFormClient({
   const isLastPage = page >= pageCount - 1;
   const blockedCopy =
     data.reason && data.reason !== 'login' && !data.canSubmit
-      ? gateCopy(data.reason, guildName)
+      ? gateCopy(data.reason, guildName, terms)
       : null;
   const resolvedStatus =
     submissionStatus === 'accepted' || submissionStatus === 'declined';
@@ -616,7 +618,7 @@ export default function PublicFormClient({
                       Access
                     </dt>
                     <dd className="mt-1 text-[11px] text-white/60">
-                      {form.webFormAccess === 'anyone' ? 'Anyone with link' : 'Community members'}
+                      {form.webFormAccess === 'anyone' ? 'Anyone with link' : `${terms.Noun} members`}
                     </dd>
                   </div>
                 </dl>
@@ -629,8 +631,8 @@ export default function PublicFormClient({
                   )}
                   <p className="text-[10px] leading-relaxed text-white/35">
                     {form.anonymous
-                      ? 'Reviewers see your answers, not your name or Fluxer account.'
-                      : 'Your Fluxer account is attached so reviewers know who responded.'}
+                      ? `Reviewers see your answers, not your name or ${platformName} account.`
+                      : `Your ${platformName} account is attached so reviewers know who responded.`}
                   </p>
                 </div>
               </div>
@@ -712,7 +714,7 @@ export default function PublicFormClient({
                         : form.confirmationMessage
                           ? form.confirmationMessage
                               .replace(/\{form\}/g, form.name || 'this form')
-                              .replace(/\{user\}/g, user ? userHandle(user) : 'you')
+                              .replace(/\{user\}/g, user ? userHandle(user, platform) : 'you')
                           : `Thanks for filling out ${form.name || 'this form'}.`}
                   </p>
                   {resolvedStatus && data.submission?.limitReached && (
@@ -811,8 +813,8 @@ export default function PublicFormClient({
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-white/85">Sign in to respond</p>
                           <p className="mt-0.5 text-[11px] leading-relaxed text-white/35">
-                            Fluxer confirms who you are. Answers are only shared with the review
-                            team.
+                            {platformName} confirms who you are. Answers are only shared with
+                            the review team.
                           </p>
                         </div>
                       </div>
@@ -820,25 +822,31 @@ export default function PublicFormClient({
                         href={loginHref}
                         className="inline-flex w-full flex-shrink-0 items-center justify-center rounded-xl bg-orange px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-orange-bright sm:w-auto"
                       >
-                        Continue with Fluxer
+                        Continue with {platformName}
                       </a>
                     </div>
                   ) : (
                     <div className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3">
-                      <Image
-                        src={avatarUrl(user)}
-                        alt={user.username}
-                        width={28}
-                        height={28}
-                        className="h-7 w-7 rounded-full ring-1 ring-white/10"
-                        unoptimized={avatarUrl(user).endsWith('.gif')}
-                      />
+                      {userAvatar ? (
+                        <Image
+                          src={userAvatar}
+                          alt={user.username}
+                          width={28}
+                          height={28}
+                          className="h-7 w-7 rounded-full ring-1 ring-white/10"
+                          unoptimized={userAvatar.includes('.gif')}
+                        />
+                      ) : (
+                        <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-orange/15 text-[10px] font-bold text-orange-warm ring-1 ring-white/10">
+                          {(user.global_name ?? user.username ?? '?').slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-medium text-white/75">
                           {user.global_name ?? user.username}
                         </p>
                         <p className="truncate text-[10px] text-white/30">
-                          {userHandle(user)}
+                          {userHandle(user, platform)}
                           {form.anonymous ? ' · anonymous to reviewers' : ''}
                         </p>
                       </div>

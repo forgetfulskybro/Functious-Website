@@ -121,7 +121,9 @@ export default function MediaChannelsClient({
   useDashboardToasts(loading, error);
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://')
+        ? userGuild.icon
+        : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`)
     : null;
 
   const channelProfiles = useChannelProfiles(
@@ -146,7 +148,7 @@ export default function MediaChannelsClient({
               alt={userGuild.name ?? ''}
               width={40}
               height={40}
-              className="rounded-xl"
+              className="h-10 w-10 rounded-xl object-cover"
             />
           ) : (
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange/15 font-bold text-orange-warm">
@@ -161,7 +163,7 @@ export default function MediaChannelsClient({
 
         <div className="mb-6 rounded-xl border border-orange/10 bg-orange/[0.04] px-4 py-3 text-xs text-white/50">
           Media channels delete messages that don&apos;t match the configured content
-          types. You can optionally enable community rating (⬆️/⬇️ reactions) and a
+          types. You can optionally enable server rating (⬆️/⬇️ reactions) and a
           sticky reminder that re-posts itself after each new message.
         </div>
 

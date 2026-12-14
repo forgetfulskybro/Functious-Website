@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { BotStatus } from '@/lib/types';
+import { platformBotWsUrl } from '@/lib/platform';
+import { usePlatform } from './usePlatform';
 
 interface UseHealthWsResult {
   status: BotStatus | null;
@@ -14,9 +16,10 @@ export function useHealthWs(): UseHealthWsResult {
   const wsRef = useRef<WebSocket | null>(null);
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryDelay = useRef(1000);
+  const platform = usePlatform();
 
   useEffect(() => {
-    const wsUrl = process.env.NEXT_PUBLIC_BOT_WS_URL;
+    const wsUrl = platformBotWsUrl(platform);
     if (!wsUrl) return;
 
     let destroyed = false;
@@ -63,7 +66,7 @@ export function useHealthWs(): UseHealthWsResult {
       if (retryRef.current) clearTimeout(retryRef.current);
       wsRef.current?.close();
     };
-  }, []);
+  }, [platform]);
 
   return { status, connected };
 }

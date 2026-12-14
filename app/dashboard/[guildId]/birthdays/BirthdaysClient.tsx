@@ -17,6 +17,7 @@ import UserBadge from '@/components/ui/UserBadge';
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal';
 import { useUserProfiles } from '@/hooks/useUserProfiles';
 import CommunityBirthdaySection from './CommunityBirthdaySection';
+import { usePlatformTerms } from '@/hooks/usePlatform';
 import Image from 'next/image';
 
 const MONTHS = [
@@ -53,6 +54,7 @@ function formatRelative(ts: number): string {
 
 function avatarUrl(userId: string, avatar: string | null): string | null {
   if (!avatar) return null;
+  if (avatar.startsWith('http://') || avatar.startsWith('https://')) return avatar;
   const ext = avatar.startsWith('a_') ? 'gif' : 'png';
   return `https://fluxerusercontent.com/avatars/${userId}/${avatar}.${ext}?size=64`;
 }
@@ -76,6 +78,7 @@ interface Props {
 export default function BirthdaysClient({
   user, guilds, activeGuildId, userGuild, initialData,
 }: Props) {
+  const terms = usePlatformTerms();
   const { guild: guildState, loading, error, save, saving } = useGuildData(initialData.id);
   const data = guildState ?? initialData;
   const guildChannels = (data as any).guildChannels ?? [];
@@ -236,7 +239,7 @@ export default function BirthdaysClient({
         setIdInput('');
         setIdError('');
         showToast('Blacklisted', {
-          description: `${userId} won't receive birthday announcements in this community.`,
+          description: `${userId} won't receive birthday announcements in this ${terms.noun}.`,
         });
         return true;
       } else {
@@ -297,7 +300,9 @@ export default function BirthdaysClient({
   }
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://'))
+      ? userGuild.icon
+      : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
     : null;
 
   const channelSet = !!data.birthdayChannel;
@@ -309,7 +314,7 @@ export default function BirthdaysClient({
       <main className="flex-1 px-6 py-8 max-w-5xl mx-auto w-full">
         <div className="flex items-center gap-4 mb-8 pb-5 border-b border-white/5">
           {iconUrl ? (
-            <Image src={iconUrl} alt={userGuild.name ?? ''} width={40} height={40} className="rounded-xl" />
+            <Image src={iconUrl} alt={userGuild.name ?? ''} width={40} height={40} className="h-10 w-10 rounded-xl object-cover" />
           ) : (
             <div className="w-10 h-10 rounded-xl bg-orange/15 flex items-center justify-center text-orange-warm font-bold">
               {(userGuild.name ?? 'S')[0]}
@@ -405,7 +410,7 @@ export default function BirthdaysClient({
                     Upcoming Birthdays
                   </h2>
                   <p className="text-white/20 text-[10px] mt-0.5">
-                    Members with birthdays in this community
+                    Members with birthdays in this {terms.noun}
                   </p>
                 </div>
                 <button
@@ -454,7 +459,7 @@ export default function BirthdaysClient({
                 </ul>
               ) : list.length === 0 ? (
                 <div className="text-center py-8">
-                  <p className="text-white/25 text-xs">No birthdays in this community yet.</p>
+                  <p className="text-white/25 text-xs">No birthdays in this {terms.noun} yet.</p>
                   <p className="text-white/15 text-[10px] mt-1">Members opt in on their profile.</p>
                 </div>
               ) : filteredList.length === 0 ? (
@@ -770,7 +775,7 @@ export default function BirthdaysClient({
             <div className="px-5 pt-4 pb-3 border-b border-white/5">
               <h2 className="text-white font-bold text-base">Blacklist user</h2>
               <p className="text-white/30 text-xs mt-0.5">
-                Exclude them from birthday announcements in this community.
+                Exclude them from birthday announcements in this {terms.noun}.
               </p>
             </div>
             <div className="px-5 py-4 space-y-4">
@@ -821,7 +826,7 @@ export default function BirthdaysClient({
       {removeTarget && (
         <ConfirmDeleteModal
           title="Remove from blacklist?"
-          description="This user will be able to opt back in to birthday announcements in this community."
+          description={`This user will be able to opt back in to birthday announcements in this ${terms.noun}.`}
           confirmLabel="Remove"
           busyLabel="Removing…"
           busy={removingBlacklist}

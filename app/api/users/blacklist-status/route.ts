@@ -1,20 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireSession } from '@/lib/dashboardRouteAuth';
+import { botApiFetch as botFetch } from '@/lib/botApiRoute';
 
-const BOT_API_URL = process.env.BOT_API_URL ?? 'http://localhost:4000';
-const BOT_API_KEY = process.env.BOT_API_KEY ?? '';
-
-async function botFetch(url: string) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', 'x-api-key': BOT_API_KEY },
-    cache: 'no-store',
-  });
-  const contentType = res.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) {
-    throw new Error(`Bot API returned non-JSON response (status ${res.status}).`);
-  }
-  return res;
-}
 
 export async function GET(req: NextRequest) {
   const auth = await requireSession();
@@ -27,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const res = await botFetch(
-      `${BOT_API_URL}/api/users/${auth.session.user.id}/birthdays/blacklist-status?guilds=${encodeURIComponent(valid.join(','))}`,
+      `/api/users/${auth.session.user.id}/birthdays/blacklist-status?guilds=${encodeURIComponent(valid.join(','))}`,
     );
     const data = await res.json();
     return NextResponse.json({ blacklisted: data.blacklisted ?? {} });

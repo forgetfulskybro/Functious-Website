@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { vanta } from "@/lib/vanta";
+import { getVanta } from "@/lib/vanta";
 import { ADMIN_ID } from "@/lib/constants";
 import { getSession } from '@/lib/auth';
 
@@ -8,6 +8,8 @@ export async function PATCH(req: NextRequest) {
   if (!user || user.user.id !== ADMIN_ID) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+
+  const client = getVanta(user.platform ?? "fluxer");
 
   let body: unknown;
   try {
@@ -31,7 +33,7 @@ export async function PATCH(req: NextRequest) {
   if (typeof description === "string") data.description = description.trim();
 
   try {
-    await vanta.uptime.updateIncident({
+    await client.uptime.updateIncident({
       incidentId,
       data,
     });

@@ -3,8 +3,8 @@ import { getSession, getSessionGuilds, filterManageableGuilds } from '@/lib/auth
 import { filterBotGuilds } from '@/lib/api';
 import { redirect } from 'next/navigation';
 import ProfilePage from './ProfilePage';
-import { vanta } from '@/lib/vanta';
-import { timeRange, filter, and } from '@vanta-dev/node';
+import { getVanta } from '@/lib/vanta';
+import { timeRange, filter, and, type Vanta } from '@vanta-dev/node';
 import { COMMANDS } from '@/data/commands';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +35,10 @@ function resolveCommandName(raw: string): string {
   return ALIAS_TO_CANONICAL.get(key) ?? key;
 }
 
-async function loadCommandUsage(userId: string): Promise<{
+async function loadCommandUsage(
+  userId: string,
+  client: Vanta,
+): Promise<{
   commands: CommandStat[];
   total: number;
 }> {
@@ -45,7 +48,7 @@ async function loadCommandUsage(userId: string): Promise<{
     const end = new Date();
     const start = new Date(end.getTime() - 90 * 24 * 60 * 60 * 1000);
 
-    const result = await vanta.groupBy({
+    const result = await client.groupBy({
       groupBy: ['command'],
       filters: and(
         filter('type', 'equals', 'command.used'),
@@ -100,7 +103,8 @@ export default async function Profile() {
   }));
 
   const { commands, total: commandsTotal } = await loadCommandUsage(
-    String(session.user.id)
+    String(session.user.id),
+    getVanta(session.platform ?? 'fluxer'),
   );
 
   return (

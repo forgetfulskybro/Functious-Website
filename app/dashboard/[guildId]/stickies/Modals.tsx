@@ -273,12 +273,11 @@ export function StickyModal({
                   maxLength={MAX_CONTENT}
                   spellCheck={false}
                   className="w-full resize-y rounded-lg bg-white/5 px-3 py-3 text-sm leading-relaxed text-white placeholder-white/25 focus:outline-none focus:ring-1 focus:ring-orange"
-                  placeholder="Welcome to {community}! Please read the rules."
+                  placeholder="Welcome! Please read the rules."
                   required
                 />
                 <p className="mt-1.5 text-[10px] leading-relaxed text-white/25">
-                  Supports <span className="font-mono text-white/40">{'{community}'}</span>,{' '}
-                  <span className="font-mono text-white/40">{'{members}'}</span>,{' '}
+                  Supports <span className="font-mono text-white/40">{'{members}'}</span>,{' '}
                   <span className="font-mono text-white/40">{'{user}'}</span>,{' '}
                   <span className="font-mono text-white/40">{'{username}'}</span>,{' '}
                   <span className="font-mono text-white/40">{'{channel}'}</span>, and{' '}

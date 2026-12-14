@@ -19,6 +19,7 @@ import ChannelBadge from '@/components/ui/ChannelBadge';
 import UserBadge from '@/components/ui/UserBadge';
 import ColorPicker from '@/components/ui/ColorPicker';
 import NumberInput from '@/components/ui/NumberInput';
+import TimezonePicker from '@/components/ui/TimezonePicker';
 import { Toggle } from '@/components/ui/Toggle';
 import { Pagination } from '@/components/ui/Pagination';
 import { showErrorToast } from '@/components/ui/Toast';
@@ -503,7 +504,7 @@ export function EventModal({
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 maxLength={256}
-                placeholder="Community game night"
+                placeholder="Game night"
                 className="w-full rounded-lg bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/25 focus:outline-none focus:ring-1 focus:ring-orange"
                 required
               />
@@ -544,12 +545,10 @@ export function EventModal({
                 <label className="mb-1.5 block text-xs font-medium text-white/50">
                   Timezone
                 </label>
-                <input
-                  type="text"
+                <TimezonePicker
                   value={timezone}
-                  onChange={(event) => setTimezone(event.target.value)}
-                  placeholder="Europe/London"
-                  className="w-full rounded-lg bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/25 focus:outline-none focus:ring-1 focus:ring-orange"
+                  onChangeAction={setTimezone}
+                  disabled={isBusy}
                 />
               </div>
             </div>

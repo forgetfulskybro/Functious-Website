@@ -76,6 +76,7 @@ function initials(name: string): string {
 }
 
 function avatarSrc(user: FluxerUser): string {
+  if (user.avatar && (user.avatar.startsWith('http://') || user.avatar.startsWith('https://'))) return user.avatar;
   if (user.avatar) {
     const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
     return `https://fluxerusercontent.com/avatars/${user.id}/${user.avatar}.${ext}?size=128`;

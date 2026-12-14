@@ -14,6 +14,8 @@ import Sidebar from '@/components/layout/Sidebar';
 import { Toggle } from '@/components/ui/Toggle';
 import { getPollLayout, getPollTheme } from './pollAppearance';
 import Image from 'next/image';
+import { usePlatform } from '@/hooks/usePlatform';
+import { platformTerms } from '@/lib/platform';
 
 function mapPoll(p: any): PollEntry {
   const names: string[] = Array.isArray(p.options?.name)
@@ -68,6 +70,8 @@ interface Props {
 
 export default function PollsClient({ user, guilds, activeGuildId, userGuild, initialData, guildChannels: guildChannelsProp = [] }: Props) {
   const { guild, loading, error, save, saving } = useGuildData(initialData.id);
+  const platform = usePlatform();
+  const terms = platformTerms(platform);
   const data = guild ?? initialData;
   const guildChannels = (data as any).guildChannels ?? guildChannelsProp;
 
@@ -191,7 +195,11 @@ export default function PollsClient({ user, guilds, activeGuildId, userGuild, in
     polls.map((p) => p.channelId).filter((id): id is string => !!id),
     guildChannels
   );
-  const iconUrl = userGuild.icon ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64` : null;
+  const iconUrl = userGuild.icon
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://'))
+      ? userGuild.icon
+      : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    : null;
 
   return (
     <div className="min-h-screen bg-bg-dark flex">
@@ -200,7 +208,7 @@ export default function PollsClient({ user, guilds, activeGuildId, userGuild, in
       <main className="flex-1 px-6 py-8 max-w-2xl mx-auto w-full">
         <div className="flex items-center gap-4 mb-8 pb-5 border-b border-white/5">
           {iconUrl ? (
-            <Image src={iconUrl} alt={userGuild.name ?? ''} width={40} height={40} className="rounded-xl" />
+            <Image src={iconUrl} alt={userGuild.name ?? ''} width={40} height={40} className="h-10 w-10 rounded-xl object-cover" />
           ) : (
             <div className="w-10 h-10 rounded-xl bg-orange/15 flex items-center justify-center text-orange-warm font-bold">
               {(userGuild.name ?? 'S')[0]}
@@ -221,23 +229,25 @@ export default function PollsClient({ user, guilds, activeGuildId, userGuild, in
             <>
               <SettingRow
                 label="Allow members to create polls"
-                description="When enabled, anyone can run the poll command. When disabled, only users with Manage Guild can."
+                description={`When enabled, anyone can run the poll command. When disabled, only users with ${platform === 'strafe' ? 'Manage Space' : 'Manage Guild'} can.`}
               >
                 <Toggle value={pollPerm} onChangeAction={togglePollPerm} disabled={saving} />
               </SettingRow>
-              <SettingRow
-                label="Poll appearance"
-                description={`${themeOption.label} theme · ${layoutOption.label} layout. Customize how poll images look.`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setAppearanceOpen(true)}
-                  disabled={saving}
-                  className="rounded-lg bg-orange/15 px-4 py-1.5 text-sm font-medium text-orange-warm transition-colors hover:bg-orange/25 disabled:opacity-50"
+              {platform !== 'strafe' && (
+                <SettingRow
+                  label="Poll appearance"
+                  description={`${themeOption.label} theme · ${layoutOption.label} layout. Customize how poll images look.`}
                 >
-                  Configure
-                </button>
-              </SettingRow>
+                  <button
+                    type="button"
+                    onClick={() => setAppearanceOpen(true)}
+                    disabled={saving}
+                    className="rounded-lg bg-orange/15 px-4 py-1.5 text-sm font-medium text-orange-warm transition-colors hover:bg-orange/25 disabled:opacity-50"
+                  >
+                    Configure
+                  </button>
+                </SettingRow>
+              )}
             </>
           )}
         </div>
@@ -268,7 +278,7 @@ export default function PollsClient({ user, guilds, activeGuildId, userGuild, in
             </ul>
           ) : polls.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-white/30 text-sm">No active polls in this community.</p>
+              <p className="text-white/30 text-sm">No active polls in this {terms.noun}.</p>
             </div>
           ) : (
             <ul className="space-y-2">
@@ -341,7 +351,7 @@ export default function PollsClient({ user, guilds, activeGuildId, userGuild, in
         />
       )}
 
-      {appearanceOpen && (
+      {platform !== 'strafe' && appearanceOpen && (
         <PollAppearanceModal
           currentTheme={pollTheme}
           currentLayout={pollLayout}

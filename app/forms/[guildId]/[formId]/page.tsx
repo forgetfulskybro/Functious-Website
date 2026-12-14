@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { getBotWebForm } from '@/lib/api';
+import { getRequestPlatform } from '@/lib/platformServer';
 import PublicFormClient, { type PublicFormData } from './PublicFormClient';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicFormPage({ params }: Props) {
   const { guildId, formId } = await params;
-  const session = await getSession();
+  const [session, platform] = await Promise.all([getSession(), getRequestPlatform()]);
 
   let data: PublicFormData;
   try {
@@ -37,5 +38,11 @@ export default async function PublicFormPage({ params }: Props) {
     notFound();
   }
 
-  return <PublicFormClient data={data} user={session?.user ?? null} />;
+  return (
+    <PublicFormClient
+      data={data}
+      user={session?.user ?? null}
+      platform={platform}
+    />
+  );
 }

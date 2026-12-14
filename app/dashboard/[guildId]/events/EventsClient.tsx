@@ -15,6 +15,7 @@ import type {
 import { useGuildData } from '@/hooks/useGuildData';
 import { useDashboardToasts } from '@/hooks/useDashboardToasts';
 import { useChannelProfiles } from '@/hooks/useChannelProfiles';
+import { usePlatformTerms } from '@/hooks/usePlatform';
 import Sidebar from '@/components/layout/Sidebar';
 import ChannelBadge from '@/components/ui/ChannelBadge';
 import ItemActions from '@/components/ui/ItemActions';
@@ -79,6 +80,7 @@ export default function EventsClient({
   userGuild,
   initialData,
 }: Props) {
+  const terms = usePlatformTerms();
   const { guild, loading, error } = useGuildData(initialData.id);
   const data = guild ?? initialData;
   const guildChannels = (data as any).guildChannels ?? ([] as GuildChannel[]);
@@ -130,7 +132,9 @@ export default function EventsClient({
     : null;
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://'))
+      ? userGuild.icon
+      : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
     : null;
 
   const channelOptions = useMemo(
@@ -286,7 +290,7 @@ export default function EventsClient({
               alt={userGuild.name ?? ''}
               width={40}
               height={40}
-              className="rounded-xl"
+              className="h-10 w-10 rounded-xl object-cover"
             />
           ) : (
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange/15 font-bold text-orange-warm">
@@ -309,7 +313,7 @@ export default function EventsClient({
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-widest text-white/45">
-                Community Events
+                {terms.Noun} Events
               </h2>
               <p className="mt-0.5 text-[10px] text-white/20">
                 {events.length} event{events.length !== 1 ? 's' : ''} in this view

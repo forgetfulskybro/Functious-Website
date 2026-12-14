@@ -1,39 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/dashboardRouteAuth";
+import { botApiFetch as safeBotFetch } from '@/lib/botApiRoute';
 
-const BOT_API_URL = process.env.BOT_API_URL ?? "http://localhost:4000";
-const BOT_API_KEY = process.env.BOT_API_KEY ?? "";
-
-function botHeaders() {
-  return { "Content-Type": "application/json", "x-api-key": BOT_API_KEY };
-}
-
-async function safeBotFetch(url: string, options?: RequestInit) {
-  try {
-    const res = await fetch(url, options);
-    const contentType = res.headers.get("content-type") ?? "";
-    if (!contentType.includes("application/json")) {
-      throw new Error(`Bot API returned non-JSON response (status ${res.status}).`);
-    }
-    return res;
-  } catch {
-    throw new Error("Bot API unreachable");
-  }
-}
 
 export async function GET() {
   const auth = await requireSession();
   if (auth.error) return auth.error;
 
   try {
-    const res = await safeBotFetch(`${BOT_API_URL}/api/users/${auth.session.user.id}`, {
-      headers: botHeaders(),
-      cache: "no-store",
+    const res = await safeBotFetch(`/api/users/${auth.session.user.id}`, {
+      cache: "no-store"
     });
     const data = await res.json();
     return NextResponse.json({
       timezone: data.timezone ?? null,
-      birthday: data.birthday ?? null,
+      birthday: data.birthday ?? null
     });
   } catch (err) {
     console.error("[profile GET]", err);
@@ -56,11 +37,10 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "No fields to update" }, { status: 400 });
     }
 
-    const res = await safeBotFetch(`${BOT_API_URL}/api/users/${auth.session.user.id}`, {
+    const res = await safeBotFetch(`/api/users/${auth.session.user.id}`, {
       method: "PATCH",
-      headers: botHeaders(),
       body: JSON.stringify(payload),
-      cache: "no-store",
+      cache: "no-store"
     });
     const data = await res.json();
     return NextResponse.json(data, { status: res.ok ? 200 : res.status });

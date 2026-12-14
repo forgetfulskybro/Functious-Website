@@ -3,15 +3,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BOT_INVITE_URL } from '@/lib/constants';
 import type { FluxerUser, DashboardGuild } from '@/lib/types';
 import Sidebar from '@/components/layout/Sidebar';
-
-function guildIconUrl(id: string, icon: string | null): string | null {
-  if (!icon) return null;
-  const ext = icon.startsWith('a_') ? 'gif' : 'png';
-  return `https://fluxerusercontent.com/icons/${id}/${icon}.${ext}?size=64`;
-}
+import InviteButton from '@/components/ui/InviteButton';
+import { InviteTrigger } from '@/components/ui/InviteDialog';
+import { usePlatform } from '@/hooks/usePlatform';
+import { platformGuildIconUrl, platformTerms } from '@/lib/platform';
 
 function initials(name: string): string {
   return name
@@ -36,6 +33,10 @@ interface Props {
 }
 
 export default function DashboardHome({ user, guilds, currentPage }: Props) {
+  const platform = usePlatform();
+  const terms = platformTerms(platform);
+  const guildIconUrl = (id: string, icon: string | null) =>
+    platformGuildIconUrl(platform, id, icon);
   const botGuilds = guilds.filter(g => g.botPresent);
   const otherGuilds = guilds.filter(g => !g.botPresent);
 
@@ -113,12 +114,12 @@ export default function DashboardHome({ user, guilds, currentPage }: Props) {
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
           <div>
             <h1 className="text-2xl font-extrabold text-white">
-              Your communities
+              Your {terms.plural}
             </h1>
             <p className="text-white/50 text-sm mt-1">
               {botGuilds.length > 0
-                ? `Functious is active in ${botGuilds.length} of your communities.`
-                : "Add Functious to a community to get started."}
+                ? `Functious is active in ${botGuilds.length} of your ${terms.plural}.`
+                : `Add Functious to a ${terms.noun} to get started.`}
             </p>
           </div>
           <button
@@ -145,11 +146,11 @@ export default function DashboardHome({ user, guilds, currentPage }: Props) {
         </div>
 
         {botGuilds.length > 0 && (
-          <section aria-label="Active communities" className="mb-8">
+          <section aria-label={`Active ${terms.plural}`} className="mb-8">
             {botGuilds.length > GUILDS_PER_PAGE && (
               <div className="flex items-center justify-end mb-3">
                 <p className="text-white/30 text-xs">
-                  {botGuilds.length} communities
+                  {botGuilds.length} {terms.plural}
                 </p>
               </div>
             )}
@@ -167,7 +168,7 @@ export default function DashboardHome({ user, guilds, currentPage }: Props) {
                       alt={guild.name}
                       width={40}
                       height={40}
-                      className="rounded-xl flex-shrink-0"
+                      className="h-10 w-10 rounded-xl flex-shrink-0 object-cover"
                     />
                   ) : (
                     <div className="w-10 h-10 rounded-xl bg-orange/20 flex items-center justify-center text-orange-warm text-sm font-bold flex-shrink-0">
@@ -227,26 +228,25 @@ export default function DashboardHome({ user, guilds, currentPage }: Props) {
         )}
 
         {otherGuilds.length > 0 && (
-          <section aria-label="Communities without Functious">
+          <section aria-label={`${terms.Plural} without Functious`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-white/40 text-xs font-semibold uppercase tracking-widest">
-                Add Functious to a community
+                Add Functious to a {terms.noun}
               </h2>
               {otherGuilds.length > GUILDS_PER_PAGE && (
                 <p className="text-white/30 text-xs">
-                  {otherGuilds.length} communities
+                  {otherGuilds.length} {terms.plural}
                 </p>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {pagedOtherGuilds.map((guild) => (
-                <a
+                <InviteTrigger
                   key={guild.id}
-                  href={`${BOT_INVITE_URL}&guild_id=${guild.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-4 px-5 py-4 rounded-xl border border-dashed border-white/10 hover:border-orange/30 hover:bg-white/[0.02] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
+                  guildId={guild.id}
+                  ariaLabel={`Add Functious to ${guild.name}`}
+                  className="flex w-full text-left items-center gap-4 px-5 py-4 rounded-xl border border-dashed border-white/10 hover:border-orange/30 hover:bg-white/[0.02] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
                 >
                   {guildIconUrl(guild.id, guild.icon) ? (
                     <Image
@@ -283,7 +283,7 @@ export default function DashboardHome({ user, guilds, currentPage }: Props) {
                       strokeLinejoin="round"
                     />
                   </svg>
-                </a>
+                </InviteTrigger>
               ))}
             </div>
 
@@ -315,15 +315,12 @@ export default function DashboardHome({ user, guilds, currentPage }: Props) {
 
         {guilds.length === 0 && (
           <div className="text-center py-20">
-            <p className="text-white/40 text-sm">No communities found.</p>
-            <a
-              href={BOT_INVITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block mt-4 px-6 py-2.5 rounded-xl bg-orange text-white font-semibold text-sm hover:bg-orange-bright transition-colors"
-            >
-              Add Functious to a community
-            </a>
+            <p className="text-white/40 text-sm">No {terms.plural} found.</p>
+            <InviteButton
+              size="sm"
+              label={`Add Functious to a ${terms.noun}`}
+              className="mt-4"
+            />
           </div>
         )}
       </main>

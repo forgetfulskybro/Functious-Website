@@ -20,6 +20,8 @@ import Image from 'next/image';
 import { ThemeModal } from './Modals';
 import { CheckupModal } from './CheckupModal';
 import CommandPolicies from '../commands/CommandPolicies';
+import { usePlatform } from '@/hooks/usePlatform';
+import { platformTerms } from '@/lib/platform';
 
 const LANGUAGES = [
   { value: 'en_EN', label: 'English' },
@@ -134,6 +136,8 @@ export default function ConfigurationClient({
 }: Props) {
   const { guild, loading, error, save, saving } = useGuildData(initialData.id);
   const data = guild ?? initialData;
+  const platform = usePlatform();
+  const terms = platformTerms(platform);
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<Tab>(() =>
     tabFromQuery(searchParams.get('tab'))
@@ -208,7 +212,9 @@ export default function ConfigurationClient({
   }, []);
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://')
+        ? userGuild.icon
+        : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`)
     : null;
 
   const currentTheme = (data as any).theme || '#A52F05';
@@ -234,7 +240,7 @@ export default function ConfigurationClient({
               alt={userGuild.name ?? ''}
               width={40}
               height={40}
-              className="rounded-xl"
+              className="h-10 w-10 rounded-xl object-cover"
             />
           ) : (
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange/15 font-bold text-orange-warm">
@@ -299,15 +305,17 @@ export default function ConfigurationClient({
                     />
                   </SettingRow>
 
-                  <SettingRow
-                    label="Language"
-                    description="Language used for bot responses in this community."
-                  >
-                    <LanguageSelect
-                      value={data.language || 'en_EN'}
-                      onChange={(value) => handleSave({ language: value })}
-                    />
-                  </SettingRow>
+                  {platform !== 'strafe' && (
+                    <SettingRow
+                      label="Language"
+                      description={`Language used for bot responses in this ${terms.noun}.`}
+                    >
+                      <LanguageSelect
+                        value={data.language || 'en_EN'}
+                        onChange={(value) => handleSave({ language: value })}
+                      />
+                    </SettingRow>
+                  )}
 
                   <SettingRow
                     label="Timezone Conversion"
@@ -321,26 +329,28 @@ export default function ConfigurationClient({
                     />
                   </SettingRow>
 
-                  <SettingRow
-                    label="Theme"
-                    description="Customize the bot's avatar, banner and accent color for this community."
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setThemeModalOpen(true)}
-                      disabled={isOnCooldown}
-                      className={[
-                        'rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
-                        isOnCooldown
-                          ? 'cursor-not-allowed bg-white/5 text-white/40'
-                          : 'bg-orange/15 text-orange-warm hover:bg-orange/25',
-                      ].join(' ')}
+                  {platform !== 'strafe' && (
+                    <SettingRow
+                      label="Theme"
+                      description={`Customize the bot's avatar, banner and accent color for this ${terms.noun}.`}
                     >
-                      {isOnCooldown
-                        ? `Cooldown (${cooldownLeft}s)`
-                        : 'Configure'}
-                    </button>
-                  </SettingRow>
+                      <button
+                        type="button"
+                        onClick={() => setThemeModalOpen(true)}
+                        disabled={isOnCooldown}
+                        className={[
+                          'rounded-lg px-4 py-1.5 text-sm font-medium transition-colors',
+                          isOnCooldown
+                            ? 'cursor-not-allowed bg-white/5 text-white/40'
+                            : 'bg-orange/15 text-orange-warm hover:bg-orange/25',
+                        ].join(' ')}
+                      >
+                        {isOnCooldown
+                          ? `Cooldown (${cooldownLeft}s)`
+                          : 'Configure'}
+                      </button>
+                    </SettingRow>
+                  )}
 
                   <SettingRow
                     label="Health Checkup"
@@ -382,7 +392,7 @@ export default function ConfigurationClient({
 
       </main>
 
-      {themeModalOpen && (
+      {platform !== 'strafe' && themeModalOpen && (
         <ThemeModal
           guildId={activeGuildId}
           currentTheme={currentTheme}

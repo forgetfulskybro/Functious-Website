@@ -12,6 +12,7 @@ import RolesDropdown from '@/components/ui/RolesDropdown';
 import TimezonePicker from '@/components/ui/TimezonePicker';
 import { Toggle } from '@/components/ui/Toggle';
 import { showErrorToast } from '@/components/ui/Toast';
+import { usePlatformTerms } from '@/hooks/usePlatform';
 
 const MONTHS = [
   'January',
@@ -109,6 +110,7 @@ export default function CommunityBirthdaySection({
   saving: boolean;
   onSave: (value: CommunityBirthdaySettings | null) => void | Promise<void>;
 }) {
+  const terms = usePlatformTerms();
   const [settings, setSettings] = useState<CommunityBirthdaySettings>(() =>
     normalizeSettings(value),
   );
@@ -177,13 +179,13 @@ export default function CommunityBirthdaySection({
     if (settings.enabled) {
       if (!creation && (!settings.month || !settings.day)) {
         showErrorToast('Creation date unavailable', {
-          description: "Could not read this community's creation date. Please try again.",
+          description: `Could not read this ${terms.noun}'s creation date. Please try again.`,
         });
         return;
       }
       if (!settings.channelId) {
         showErrorToast('Channel required', {
-          description: 'Choose where the community birthday is announced.',
+          description: `Choose where the ${terms.noun} birthday is announced.`,
         });
         return;
       }
@@ -207,10 +209,10 @@ export default function CommunityBirthdaySection({
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-widest text-white/45">
-            Community Birthday
+            {terms.Noun} Birthday
           </h2>
           <p className="mt-0.5 text-[10px] text-white/20">
-            The community&apos;s own birthday, separate from member birthdays.
+            The {terms.noun}&apos;s own birthday, separate from member birthdays.
           </p>
         </div>
         <Toggle
@@ -223,11 +225,11 @@ export default function CommunityBirthdaySection({
       <div className="space-y-4">
         <div className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2.5 sm:flex sm:items-center sm:justify-between sm:gap-4">
           <div>
-            <p className="text-xs font-medium text-white/50">Server creation date</p>
+            <p className="text-xs font-medium text-white/50">{terms.Noun} creation date</p>
             <p className="mt-0.5 text-sm text-white/75">{creationLabel}</p>
           </div>
           <p className="mt-1 max-w-xs text-[10px] leading-relaxed text-white/25 sm:mt-0 sm:text-right">
-            Detected automatically from this server&apos;s creation date.
+            Detected automatically from this {terms.noun}&apos;s creation date.
           </p>
         </div>
 
@@ -319,7 +321,7 @@ export default function CommunityBirthdaySection({
               disabled={busy}
               className="rounded-lg bg-orange/15 px-3 py-1.5 text-xs font-medium text-orange-warm transition-colors hover:bg-orange/25 disabled:opacity-40"
             >
-              {busy ? 'Saving…' : 'Save community birthday'}
+              {busy ? 'Saving…' : `Save ${terms.noun} birthday`}
             </button>
           </div>
         </div>
@@ -327,8 +329,8 @@ export default function CommunityBirthdaySection({
 
       {clearOpen && (
         <ConfirmDeleteModal
-          title="Clear community birthday?"
-          description="The community birthday schedule and announcement settings will be removed."
+          title={`Clear ${terms.noun} birthday?`}
+          description={`The ${terms.noun} birthday schedule and announcement settings will be removed.`}
           confirmLabel="Clear"
           busyLabel="Clearing…"
           busy={clearing}
@@ -338,7 +340,7 @@ export default function CommunityBirthdaySection({
           }}
         >
           <div className="rounded-xl bg-white/[0.03] px-4 py-3">
-            <p className="text-sm font-medium text-white/80">Community birthday</p>
+            <p className="text-sm font-medium text-white/80">{terms.Noun} birthday</p>
             <p className="mt-1 text-xs text-white/30">{creationLabel}</p>
           </div>
         </ConfirmDeleteModal>

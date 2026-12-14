@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePlatformTerms } from '@/hooks/usePlatform';
 
 type CheckStatus = 'ok' | 'warn' | 'fail' | 'skip';
 
@@ -66,6 +67,7 @@ export function CheckupModal({
   guildName: string;
   onClose: () => void;
 }) {
+  const terms = usePlatformTerms();
   const [runId, setRunId] = useState(0);
   const [loading, setLoading] = useState(true);
   const [results, setResults] = useState<CheckupResult[]>([]);
@@ -167,7 +169,7 @@ export function CheckupModal({
               <div className="mb-5 flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-orange/30 border-t-orange" />
                 <div>
-                  <p className="text-sm text-white/70">Checking community…</p>
+                  <p className="text-sm text-white/70">Checking {terms.noun}…</p>
                   <p className="mt-0.5 text-[10px] text-white/25">
                     Verifying permissions, roles, channels, forms and active features.
                   </p>

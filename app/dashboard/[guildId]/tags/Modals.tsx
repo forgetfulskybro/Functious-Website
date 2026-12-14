@@ -264,7 +264,7 @@ export function TagModal({
               {initial ? 'Edit Tag' : 'Create New Tag'}
             </h2>
             <p className="mt-0.5 text-xs text-white/30">
-              {isScript ? 'Rune script with live preview' : 'Custom community responses'}
+              {isScript ? 'Rune script with live preview' : 'Custom responses'}
             </p>
           </div>
           <button
@@ -543,7 +543,7 @@ export function TagModal({
                   spellCheck={false}
                   className="w-full resize-none rounded-lg bg-white/5 px-3 py-3 font-mono text-sm leading-relaxed text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-orange"
                   placeholder={
-                    type === 'text' ? 'Hello!' : 'Welcome to the community!'
+                    type === 'text' ? 'Hello!' : 'Welcome to the server!'
                   }
                   required
                 />

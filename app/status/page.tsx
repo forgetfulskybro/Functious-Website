@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { vanta } from "@/lib/vanta";
+import { getVanta, isVantaConfigured } from "@/lib/vanta";
+import type { Vanta } from "@vanta-dev/node";
+import { normalizePlatform, type Platform } from "@/lib/platform";
 import { AutoRefresh } from "@/components/autoRefresh";
 import { IncidentsList } from "@/components/ui/IncidentsList";
 import { timeRange } from "@vanta-dev/node";
@@ -15,6 +17,7 @@ import {
   formatMemory,
   StatCard,
   RangeTabs,
+  PlatformTabs,
 } from "./StatusParts";
 import { StatusBars } from "@/components/ui/StatusBars";
 
@@ -95,9 +98,9 @@ function extractMetricValue(res: unknown): number | null {
   return null;
 }
 
-async function resolveBotMonitorId(): Promise<string | null> {
+async function resolveBotMonitorId(client: Vanta): Promise<string | null> {
   try {
-    const list = unwrapList(await vanta.uptime.listMonitors());
+    const list = unwrapList(await client.uptime.listMonitors());
     const bot =
       list.find(
         (m: any) =>
@@ -113,11 +116,12 @@ async function resolveBotMonitorId(): Promise<string | null> {
 }
 
 async function loadIncidents(
+  client: Vanta,
   monitorId: string,
   range: RangeKey
 ): Promise<Incident[]> {
   try {
-    const list = unwrapList(await vanta.uptime.getIncidents(monitorId));
+    const list = unwrapList(await client.uptime.getIncidents(monitorId));
     const now = Date.now();
     const cutoff = now - RANGE_MS[range];
 
@@ -189,6 +193,7 @@ async function loadIncidents(
   }
 }
 async function queryMetricAvg(
+  client: Vanta,
   name: string,
   range: RangeKey
 ): Promise<number | null> {
@@ -196,7 +201,7 @@ async function queryMetricAvg(
   const start = new Date(end.getTime() - RANGE_MS[range]);
 
   try {
-    const metrics = vanta.metrics;
+    const metrics = client.metrics;
     if (!metrics) return null;
 
     if (typeof metrics.query === "function") {
@@ -381,13 +386,21 @@ function enrichDaysFromMonitors(
   });
 }
 
-async function loadStatus(range: RangeKey): Promise<StatusPayload> {
+async function loadStatus(
+  range: RangeKey,
+  platform: Platform,
+): Promise<StatusPayload> {
   const fallbackDays = buildPlaceholderDays(range);
+  const client = getVanta(platform);
+  const platformName = platform === "strafe" ? "Strafe" : "Fluxer";
+  const configured = isVantaConfigured(platform);
   const base: StatusPayload = {
-    overall: "operational",
-    overallMessage: "Connected and responding",
+    overall: configured ? "operational" : "degraded",
+    overallMessage: configured
+      ? `${platformName} bot connected and responding`
+      : `Status data is not configured for ${platformName}`,
     upSince: new Date().toISOString(),
-    uptimePct: 100,
+    uptimePct: configured ? 100 : 0,
     gatewayPing: null,
     databasePing: null,
     memory: null,
@@ -395,23 +408,23 @@ async function loadStatus(range: RangeKey): Promise<StatusPayload> {
     incidents: [],
     range,
     heartbeatAts: [],
-    monitorStartedAt: null,
-    currentStatus: "up",
+    monitorStartedAt: configured ? null : new Date().toISOString(),
+    currentStatus: configured ? "up" : "degraded",
   };
 
   try {
-    const monitorId = await resolveBotMonitorId();
+    const monitorId = await resolveBotMonitorId(client);
     const toISO = new Date().toISOString();
 
     const [gateway, database, memory, uptime, incidents, monitor] =
       await Promise.allSettled([
-        queryMetricAvg("ping.gateway", range),
-        queryMetricAvg("ping.db", range),
-        queryMetricAvg("ping.memory", range),
+        queryMetricAvg(client, "ping.gateway", range),
+        queryMetricAvg(client, "ping.db", range),
+        queryMetricAvg(client, "ping.memory", range),
         monitorId
           ? (async () => {
               const s = unwrapStats(
-                await vanta.uptime.getStats(monitorId, range)
+                await client.uptime.getStats(monitorId, range)
               );
               return {
                 uptimePct:
@@ -424,11 +437,11 @@ async function loadStatus(range: RangeKey): Promise<StatusPayload> {
               };
             })()
           : Promise.resolve(null),
-        monitorId ? loadIncidents(monitorId, range) : Promise.resolve([]),
+        monitorId ? loadIncidents(client, monitorId, range) : Promise.resolve([]),
         monitorId
           ? (async () => {
               try {
-                const m = await vanta.uptime.getMonitor(monitorId);
+                const m = await client.uptime.getMonitor(monitorId);
                 const raw = m && typeof m === "object"
                   ? ((m as any).data ?? m) as Record<string, unknown>
                   : null;
@@ -506,11 +519,13 @@ async function loadStatus(range: RangeKey): Promise<StatusPayload> {
 export default async function StatusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string }>;
+  searchParams: Promise<{ range?: string; platform?: string }>;
 }) {
   const params = await searchParams;
   const range = parseRange(params.range);
-  const data = await loadStatus(range);
+  const platform: Platform = normalizePlatform(params.platform) ?? "fluxer";
+  const data = await loadStatus(range, platform);
+  const platformName = platform === "strafe" ? "Strafe" : "Fluxer";
 
   const overallLabel =
     data.overall === "operational"
@@ -586,8 +601,11 @@ export default async function StatusPage({
             Status
           </h1>
           <p className="mt-4 text-lg text-white/60">
-            Live uptime, latency, and incident history for Functious.
+            Live uptime, latency, and incident history for Functious on {platformName}.
           </p>
+          <div className="mt-5">
+            <PlatformTabs active={platform} range={range} />
+          </div>
         </header>
 
         <section
@@ -631,19 +649,19 @@ export default async function StatusPage({
             label={`Gateway · ${RANGE_LABELS[range]}`}
             value={formatMs(data.gatewayPing)}
             skeleton={data.gatewayPing == null}
-            href="/status/metrics"
+            href={`/status/metrics?platform=${platform}`}
           />
           <StatCard
             label={`Database · ${RANGE_LABELS[range]}`}
             value={formatMs(data.databasePing)}
             skeleton={data.databasePing == null}
-            href="/status/metrics"
+            href={`/status/metrics?platform=${platform}`}
           />
           <StatCard
             label={`Memory · ${RANGE_LABELS[range]}`}
             value={formatMemory(data.memory)}
             skeleton={data.memory == null}
-            href="/status/metrics"
+            href={`/status/metrics?platform=${platform}`}
           />
         </section>
 
@@ -670,7 +688,7 @@ export default async function StatusPage({
                   <span className="h-2 w-2 rounded-sm bg-white/15" /> no data
                 </span>
               </div>
-              <RangeTabs active={range} />
+              <RangeTabs active={range} platform={platform} />
             </div>
           </div>
 

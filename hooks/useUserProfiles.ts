@@ -73,13 +73,13 @@ async function getCurrentUser(): Promise<FluxerUser | null> {
   return inFlightUser;
 }
 
-async function fetchBatch(ids: string[]): Promise<BatchStatus> {
+async function fetchBatch(ids: string[], guildId?: string): Promise<BatchStatus> {
   try {
     const res = await fetch('/api/users/profiles', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ ids }),
+      body: JSON.stringify({ ids, ...(guildId ? { guildId } : {}) }),
     });
     if (res.status === 401 || res.status === 403) return 'auth';
     if (!res.ok) return 'error';
@@ -96,7 +96,7 @@ async function fetchBatch(ids: string[]): Promise<BatchStatus> {
   }
 }
 
-function startFetch(ids: string[]): void {
+function startFetch(ids: string[], guildId?: string): void {
   const resolveFns = new Map<string, (status: BatchStatus) => void>();
   for (const id of ids) {
     inFlight.set(
@@ -109,7 +109,7 @@ function startFetch(ids: string[]): void {
   void (async () => {
     let status: BatchStatus = 'error';
     try {
-      status = await fetchBatch(ids);
+      status = await fetchBatch(ids, guildId);
     } finally {
       for (const id of ids) {
         inFlight.delete(id);
@@ -130,6 +130,7 @@ function buildResult(ids: string[]): Record<string, UserProfile> {
 
 async function requestProfiles(
   ids: string[],
+  guildId?: string,
 ): Promise<{ profiles: Record<string, UserProfile>; retryable: boolean }> {
   const unique = [...new Set(ids)];
 
@@ -145,7 +146,7 @@ async function requestProfiles(
   }
 
   const toFetch = missing.filter((id) => !inFlight.has(id));
-  if (toFetch.length > 0) startFetch(toFetch);
+  if (toFetch.length > 0) startFetch(toFetch, guildId);
 
   const statuses = await Promise.all(
     missing
@@ -162,9 +163,12 @@ async function requestProfiles(
 const POLL_INTERVAL_MS = 4000;
 const MAX_ATTEMPTS = 20;
 
-export function useUserProfiles(ids: string[]): Record<string, UserProfile | undefined> {
+export function useUserProfiles(
+  ids: string[],
+  guildId?: string,
+): Record<string, UserProfile | undefined> {
   const [profiles, setProfiles] = useState<Record<string, UserProfile | undefined>>({});
-  const key = ids.join(',');
+  const key = `${ids.join(',')}|${guildId ?? ''}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -189,7 +193,7 @@ export function useUserProfiles(ids: string[]): Record<string, UserProfile | und
       const stillMissing = [...new Set(ids)].filter((id) => !cachedProfile(id));
       if (stillMissing.length === 0) return;
 
-      const { profiles: resolved, retryable } = await requestProfiles(stillMissing);
+      const { profiles: resolved, retryable } = await requestProfiles(stillMissing, guildId);
       if (cancelled) return;
 
       if (Object.keys(resolved).length > 0) {

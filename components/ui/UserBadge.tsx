@@ -11,6 +11,7 @@ function avatarSrc(
 ): string | null {
   if (avatarUrl) return avatarUrl;
   if (!avatar) return null;
+  if (avatar.startsWith('http://') || avatar.startsWith('https://')) return avatar;
   const ext = avatar.startsWith('a_') ? 'gif' : 'png';
   return `https://fluxerusercontent.com/avatars/${userId}/${avatar}.${ext}?size=${size}`;
 }

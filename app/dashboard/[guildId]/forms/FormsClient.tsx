@@ -16,6 +16,8 @@ import type {
 import { useGuildData } from '@/hooks/useGuildData';
 import { useDashboardToasts } from '@/hooks/useDashboardToasts';
 import { useChannelProfiles } from '@/hooks/useChannelProfiles';
+import { usePlatform } from '@/hooks/usePlatform';
+import { platformLabel } from '@/lib/platform';
 import Sidebar from '@/components/layout/Sidebar';
 import ChannelBadge from '@/components/ui/ChannelBadge';
 import ItemActions from '@/components/ui/ItemActions';
@@ -61,6 +63,8 @@ export default function FormsClient({
   initialData,
 }: Props) {
   const { guild, loading, error } = useGuildData(initialData.id);
+  const platform = usePlatform();
+  const platformName = platformLabel(platform);
   const data = guild ?? initialData;
   const guildChannels = (data as any).guildChannels ?? ([] as GuildChannel[]);
   const guildRoles = (data as any).guildRoles ?? ([] as GuildRole[]);
@@ -150,7 +154,9 @@ export default function FormsClient({
     : null;
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://'))
+      ? userGuild.icon
+      : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
     : null;
 
   async function createForm(payload: FormPayload) {
@@ -305,7 +311,7 @@ export default function FormsClient({
               alt={userGuild.name ?? ''}
               width={40}
               height={40}
-              className="rounded-xl"
+              className="h-10 w-10 rounded-xl object-cover"
             />
           ) : (
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange/15 font-bold text-orange-warm">
@@ -321,8 +327,8 @@ export default function FormsClient({
         <div className="mb-6 rounded-xl border border-orange/10 bg-orange/[0.04] px-4 py-3 text-xs leading-relaxed text-white/50">
           Forms collect answers through bot DMs or a hosted web page, then let
           you review every submission here. Add a review channel to also post
-          them in Fluxer, and enable the hosted page to share a Fluxer
-          sign-in link with members or anyone.
+          them in {platformName}, and enable the hosted page to share a
+          {platformName} sign-in link with members or anyone.
         </div>
 
         <section className="rounded-2xl bg-bg-card p-6">

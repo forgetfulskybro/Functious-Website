@@ -11,6 +11,7 @@ import type {
 import { Toggle } from '@/components/ui/Toggle';
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal';
 import { showErrorToast, showToast } from '@/components/ui/Toast';
+import { usePlatformTerms } from '@/hooks/usePlatform';
 import MultiSelect from './MultiSelect';
 
 const MAX_COOLDOWN_SECONDS = 3600;
@@ -91,6 +92,7 @@ function PolicyCard({
   onUpdate: (patch: Partial<CommandSetting>) => Promise<void>;
   onReset: () => Promise<void>;
 }) {
+  const terms = usePlatformTerms();
   const effective = policy ?? blankSetting(command.name);
   const minimumCooldownMs = Math.max(0, Number(command.cooldownMs) || 0);
   const minimumCooldown = formatCooldown(minimumCooldownMs);
@@ -271,7 +273,7 @@ function PolicyCard({
                 </p>
                 <p className="mt-0.5 text-[11px] leading-snug text-white/35">
                   When disabled, this command is ignored for everyone in this
-                  community, including owners.
+                  {' '}{terms.noun}, including owners.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2.5">

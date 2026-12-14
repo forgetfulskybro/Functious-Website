@@ -4,7 +4,7 @@ import type { FluxerUser, FluxerGuild, GuildData, DashboardGuild, Roles } from '
 import { showErrorToast, showToast } from '@/components/ui/Toast';
 import ItemActions from '@/components/ui/ItemActions';
 import { Skeleton, RowSkeleton } from '@/components/ui/Skeletons';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { SettingRow } from '@/components/ui/SettingRow';
 import { useGuildData } from '@/hooks/useGuildData';
 import { useDashboardToasts } from '@/hooks/useDashboardToasts';
@@ -35,7 +35,7 @@ export default function ReactionRolesClient({
   userGuild,
   initialData,
 }: Props) {
-  const { guild, loading, error, save, saving } = useGuildData(initialData.id);
+  const { guild, loading, error, save, saving, refresh } = useGuildData(initialData.id);
   const data = guild ?? initialData;
   const guildChannels = (data as any).guildChannels ?? [];
   const guildRoles = (data as any).guildRoles ?? [];
@@ -70,7 +70,9 @@ export default function ReactionRolesClient({
     : null;
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://')
+        ? userGuild.icon
+        : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`)
     : null;
 
   const channelProfiles = useChannelProfiles(
@@ -80,25 +82,6 @@ export default function ReactionRolesClient({
 
   const roleName = (id: string) =>
     guildRoles.find((r: Roles) => r.id === id)?.name ?? id;
-
-  const handleSaveList = useCallback(
-    async (newList: ReactionRoleEntry[]): Promise<boolean> => {
-      const previous = entries;
-      setEntries(newList);
-      try {
-        await save({ roles: newList } as any);
-        showToast('Reaction roles updated', {
-          description: 'Your reaction role messages have been saved.',
-        });
-        return true;
-      } catch {
-        setEntries(previous);
-        showErrorToast('Error', { description: 'Failed to save reaction roles.' });
-        return false;
-      }
-    },
-    [entries, save]
-  );
 
   async function toggleDm(next: boolean) {
     setDmEnabled(next);
@@ -152,7 +135,7 @@ export default function ReactionRolesClient({
       <main className="flex-1 px-6 py-8 max-w-2xl mx-auto w-full">
         <div className="flex items-center gap-4 mb-8 pb-5 border-b border-white/5">
           {iconUrl ? (
-            <Image src={iconUrl} alt={userGuild.name ?? ''} width={40} height={40} className="rounded-xl" />
+            <Image src={iconUrl} alt={userGuild.name ?? ''} width={40} height={40} className="h-10 w-10 rounded-xl object-cover" />
           ) : (
             <div className="w-10 h-10 rounded-xl bg-orange/15 flex items-center justify-center text-orange-warm font-bold">
               {(userGuild.name ?? 'S')[0]}
@@ -328,12 +311,18 @@ export default function ReactionRolesClient({
                 `/api/bot/guilds/${activeGuildId}/reactionroles/${liveDeleteItem.msgId}/delete`,
                 { method: 'DELETE', credentials: 'include' }
               );
-              if (!res.ok) throw new Error('Delete failed');
-              const ok = await handleSaveList(entries.filter((e) => e.msgId !== liveDeleteItem.msgId));
-              if (ok) setDeleteItem(null);
+              if (!res.ok) {
+                const body = await res.json().catch(() => ({}));
+                throw new Error(body.error || 'Delete failed');
+              }
+              setEntries((prev) => prev.filter((e) => e.msgId !== liveDeleteItem.msgId));
+              setDeleteItem(null);
               invalidateCachedMessage(activeGuildId, liveDeleteItem.msgId);
-            } catch {
-              showErrorToast('Error', { description: 'Failed to delete reaction role message.' });
+              refresh();
+            } catch (err: any) {
+              showErrorToast('Error', {
+                description: err?.message || 'Failed to delete reaction role message.',
+              });
             }
           }}
           onClose={() => setDeleteItem(null)}

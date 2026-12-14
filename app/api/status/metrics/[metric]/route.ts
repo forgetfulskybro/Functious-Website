@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { vanta } from "@/lib/vanta";
+import { getVanta } from "@/lib/vanta";
+import { normalizePlatform } from "@/lib/platform";
 import { timeRange } from "@vanta-dev/node";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export async function GET(
   const { metric } = await params;
   const url = new URL(req.url);
   const range = url.searchParams.get("range") ?? "7d";
+  const platform =
+    normalizePlatform(url.searchParams.get("platform")) ?? "fluxer";
 
   const metricName = METRIC_NAMES[metric];
   if (!metricName) {
@@ -44,7 +47,7 @@ export async function GET(
   const start = new Date(now.getTime() - rangeMs);
 
   try {
-    const metrics = vanta.metrics as any;
+    const metrics = getVanta(platform).metrics as any;
     if (!metrics?.timeseries) {
       return NextResponse.json({ buckets: [] });
     }
@@ -78,7 +81,7 @@ export async function GET(
       }
     }
 
-    return NextResponse.json({ buckets, range, metric });
+    return NextResponse.json({ buckets, range, metric, platform });
   } catch (err) {
     console.error(`metrics timeseries failed for ${metricName}:`, err);
     return NextResponse.json({ buckets: [], error: "Failed to load" });

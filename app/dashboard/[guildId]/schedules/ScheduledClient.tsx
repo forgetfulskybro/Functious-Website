@@ -76,7 +76,9 @@ export default function ScheduledClient({
     : null;
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://')
+        ? userGuild.icon
+        : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`)
     : null;
 
   const handleSave = useCallback(
@@ -124,7 +126,7 @@ export default function ScheduledClient({
               alt={userGuild.name ?? ''}
               width={40}
               height={40}
-              className="rounded-xl"
+              className="h-10 w-10 rounded-xl object-cover"
             />
           ) : (
             <div className="w-10 h-10 rounded-xl bg-orange/15 flex items-center justify-center text-orange-warm font-bold">

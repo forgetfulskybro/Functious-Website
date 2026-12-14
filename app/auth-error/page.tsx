@@ -31,7 +31,7 @@ export default async function AuthErrorPage({
           <p className="text-white/60 text-sm leading-relaxed">{message}</p>
         </div>
         <a
-          href="/api/auth/login"
+          href="/login"
           className="px-6 py-2.5 rounded-xl bg-orange hover:bg-orange-bright text-white font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
         >
           Try again

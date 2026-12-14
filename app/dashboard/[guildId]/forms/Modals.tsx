@@ -22,6 +22,8 @@ import { Toggle } from '@/components/ui/Toggle';
 import { showErrorToast, showToast } from '@/components/ui/Toast';
 import { useUserProfiles } from '@/hooks/useUserProfiles';
 import { useChannelProfiles, type KnownChannel } from '@/hooks/useChannelProfiles';
+import { usePlatform } from '@/hooks/usePlatform';
+import { platformLabel } from '@/lib/platform';
 
 interface ChannelOption {
   id: string;
@@ -152,6 +154,8 @@ export function FormModal({
   onSave: (payload: FormPayload) => void | Promise<void>;
   onClose: () => void;
 }) {
+  const platform = usePlatform();
+  const platformName = platformLabel(platform);
   const [name, setName] = useState(initial?.name ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [status, setStatus] = useState<FormStatus>(
@@ -538,7 +542,7 @@ export function FormModal({
                   value={reviewChannelId}
                   onChangeAction={setReviewChannelId}
                   types={[0]}
-                  placeholder="Also post submissions in Fluxer"
+                  placeholder={`Also post submissions in ${platformName}`}
                 />
                 <p className="mt-1 text-[10px] text-white/25">
                   Leave empty to review submissions from this dashboard only.
@@ -583,7 +587,7 @@ export function FormModal({
                   placeholder="Everyone can apply"
                 />
                 <p className="mt-1 text-[10px] text-white/25">
-                  Only applies to Fluxer submissions and members-only web access.
+                  Only applies to {platformName} submissions and members-only web access.
                 </p>
               </div>
             </div>
@@ -918,9 +922,9 @@ export function FormModal({
                     Hosted form page
                   </p>
                   <p className="mt-1 max-w-md text-[11px] leading-relaxed text-white/30">
-                    Share a link so people can answer in their browser with Fluxer sign-in
-                    instead of through bot DMs. The page uses the same questions and review
-                    workflow.
+                    Share a link so people can answer in their browser with {platformName}
+                    sign-in instead of through bot DMs. The page uses the same questions and
+                    review workflow.
                   </p>
                 </div>
                 <Toggle
@@ -965,13 +969,13 @@ export function FormModal({
                       {[
                         {
                           value: 'members' as const,
-                          label: 'Community members',
-                          description: `Only people who joined ${guildName || 'this community'}.`,
+                          label: 'Members',
+                          description: `Only people who joined ${guildName || 'this server'}.`,
                         },
                         {
                           value: 'anyone' as const,
                           label: 'Anyone with the link',
-                          description: 'Fluxer sign-in required. Member role checks are skipped.',
+                          description: `${platformName} sign-in required. Member role checks are skipped.`,
                         },
                       ].map((option) => (
                         <button
@@ -1313,6 +1317,7 @@ export function FormSubmissionsModal({
     submissions
       .map((submission) => (form.anonymous ? null : submission.userId))
       .filter((id): id is string => !!id),
+    activeGuildId,
   );
 
   const channelProfiles = useChannelProfiles(

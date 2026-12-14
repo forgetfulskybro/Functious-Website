@@ -9,5 +9,6 @@ export async function GET() {
 
   return NextResponse.json({
     user: session.user,
+    platform: session.platform,
   });
 }

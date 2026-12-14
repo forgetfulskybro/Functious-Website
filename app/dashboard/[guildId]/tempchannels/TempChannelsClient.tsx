@@ -70,7 +70,9 @@ export default function TempChannelsClient({
   );
 
   const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
+    ? (userGuild.icon.startsWith('http://') || userGuild.icon.startsWith('https://')
+        ? userGuild.icon
+        : `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`)
     : null;
 
   const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -253,7 +255,7 @@ export default function TempChannelsClient({
 
         <div className="flex items-center gap-4 mb-8 pb-6 border-b border-white/5">
           {iconUrl ? (
-            <Image src={iconUrl} alt={userGuild.name ?? ''} width={44} height={44} className="rounded-xl flex-shrink-0" />
+            <Image src={iconUrl} alt={userGuild.name ?? ''} width={44} height={44} className="h-11 w-11 rounded-xl flex-shrink-0 object-cover" />
           ) : (
             <div className="w-11 h-11 rounded-xl bg-orange/15 flex items-center justify-center text-orange-warm font-bold flex-shrink-0">
               {(userGuild.name ?? 'S')[0]}

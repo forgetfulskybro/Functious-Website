@@ -60,11 +60,13 @@ export interface FluxerGuild {
   owner: boolean;
   owner_id: string | null;
   permissions: string;
+  platform?: 'fluxer' | 'strafe';
 }
 
 export interface Session {
   user: FluxerUser;
   accessToken: string;
+  platform: 'fluxer' | 'strafe';
 }
 
 export interface GuildConfig {

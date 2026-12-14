@@ -1,9 +1,18 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import InviteButton from '@/components/ui/InviteButton';
+import { usePlatform } from '@/hooks/usePlatform';
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  const platform = usePlatform();
+  const navLinks = [
+    ...(platform === 'strafe' ? [] : [{ label: 'Translate', href: '/translate' }]),
+    { label: 'Guides', href: '/guides' },
+    { label: 'FAQ', href: '/faq' },
+  ];
 
   return (
     <footer className="bg-[#1a0808] border-t border-orange-mid/20">
@@ -29,7 +38,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-xs text-white/40 leading-relaxed max-w-[200px]">
-              A simple yet useful Fluxer companion
+              A simple yet useful Fluxer & Strafe companion
             </p>
             <InviteButton size="eesm" />
           </div>
@@ -39,11 +48,7 @@ export default function Footer() {
               Navigate
             </h3>
             <ul className="space-y-3">
-              {[
-                { label: 'Translate', href: '/translate' },
-                { label: 'Guides',   href: '/guides' },
-                { label: 'FAQ',      href: '/faq' },
-              ].map(({ label, href }) => (
+              {navLinks.map(({ label, href }) => (
                 <li key={label}>
                   <Link
                     href={href}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { updateBotTheme } from '@/lib/api';
 import { botApiError, requireGuildManager } from '@/lib/dashboardRouteAuth';
+import { getRequestPlatform } from '@/lib/platformServer';
 
 type Params = { params: Promise<{ guildId: string }> };
 
@@ -8,6 +9,13 @@ export async function POST(req: NextRequest, { params }: Params) {
   const { guildId } = await params;
   const auth = await requireGuildManager(guildId);
   if (auth.error) return auth.error;
+
+  if ((await getRequestPlatform()) === 'strafe') {
+    return NextResponse.json(
+      { error: 'Theme customization is not available on Strafe' },
+      { status: 404 },
+    );
+  }
 
   let body: { color?: string };
   try {

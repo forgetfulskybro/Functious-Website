@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Platform } from "@/lib/platform";
 
 export type RangeKey = "24h" | "7d" | "30d" | "90d";
 export type DayStatus = "up" | "degraded" | "down" | "nodata";
@@ -178,14 +179,51 @@ export function StatCard({
   );
 }
 
-export function RangeTabs({ active }: { active: RangeKey }) {
+export function PlatformTabs({
+  active,
+  range,
+}: {
+  active: Platform;
+  range: RangeKey;
+}) {
+  const platforms: { key: Platform; label: string }[] = [
+    { key: "fluxer", label: "Fluxer" },
+    { key: "strafe", label: "Strafe" },
+  ];
+
+  return (
+    <div className="inline-flex rounded-lg border border-white/10 bg-[#140b08] p-0.5">
+      {platforms.map(({ key, label }) => (
+        <Link
+          key={key}
+          href={`/status?platform=${key}&range=${range}`}
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            key === active
+              ? "bg-orange/20 text-orange-light"
+              : "text-white/40 hover:text-white/70"
+          }`}
+        >
+          {label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function RangeTabs({
+  active,
+  platform = "fluxer",
+}: {
+  active: RangeKey;
+  platform?: Platform;
+}) {
   const keys: RangeKey[] = ["24h", "7d", "30d", "90d"];
   return (
     <div className="inline-flex rounded-lg border border-white/10 bg-bg-dark p-0.5">
       {keys.map((key) => (
         <Link
           key={key}
-          href={`/status?range=${key}`}
+          href={`/status?platform=${platform}&range=${key}`}
           className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
             key === active
               ? "bg-orange/20 text-orange-light"

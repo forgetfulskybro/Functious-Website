@@ -4,6 +4,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import type { FluxerUser, DashboardGuild, UserProfile } from '@/lib/types';
 import UserBadge from '@/components/ui/UserBadge';
 import { useUserProfiles } from '@/hooks/useUserProfiles';
+import { usePlatformTerms } from '@/hooks/usePlatform';
 import { useMemo, useState } from 'react';
 
 export type AuditLogEvent = {
@@ -294,6 +295,7 @@ export default function AuditLogsClient({
   activeGuildId,
   events,
 }: AuditLogsPageProps) {
+  const terms = usePlatformTerms();
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<AuditLogEvent | null>(null);
   const [query, setQuery] = useState('');
@@ -339,7 +341,7 @@ export default function AuditLogsClient({
               Audit Logs
             </h1>
             <p className="text-white/35 text-sm mt-1.5">
-              Configuration changes for this community. Click a row for full
+              Configuration changes for this {terms.noun}. Click a row for full
               details.
             </p>
           </div>

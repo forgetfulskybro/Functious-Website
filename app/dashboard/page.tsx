@@ -3,13 +3,18 @@ import { getSession, getSessionGuilds, canManageGuild } from '@/lib/auth';
 import { filterBotGuilds } from '@/lib/api';
 import { redirect } from 'next/navigation';
 import DashboardHome from './DashboardHome';
+import { getRequestPlatform } from '@/lib/platformServer';
+import { platformTerms } from '@/lib/platform';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Dashboard',
-  description: 'Pick a community to configure Functious.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const terms = platformTerms(await getRequestPlatform());
+  return {
+    title: 'Dashboard',
+    description: `Pick a ${terms.noun} to configure Functious.`,
+  };
+}
 
 export default async function DashboardPage() {
   let session = await getSession();

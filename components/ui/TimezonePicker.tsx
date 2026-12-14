@@ -203,7 +203,7 @@ export default function TimezonePicker({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 rounded-xl bg-[#160c0c] shadow-2xl z-30 overflow-hidden">
+        <div className="absolute left-0 right-0 top-full mt-1 rounded-xl bg-[#221616] shadow-2xl z-30 overflow-hidden">
           <div className="px-3 pt-3 pb-2">
             <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2">
               <svg
@@ -243,7 +243,7 @@ export default function TimezonePicker({
             ) : (
               filtered.map((group) => (
                 <div key={group.group}>
-                  <p className="text-white/25 text-[10px] uppercase tracking-widest font-semibold px-4 py-1.5 sticky top-0 bg-[#160c0c]">
+                  <p className="text-white/25 text-[10px] uppercase tracking-widest font-semibold px-4 py-1.5 sticky top-0 bg-[#221616]">
                     {group.group}
                   </p>
                   {group.zones.map((zone) => (

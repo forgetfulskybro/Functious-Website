@@ -1,5 +1,4 @@
-const BOT_API_URL = process.env.BOT_API_URL;
-const BOT_API_KEY = process.env.BOT_API_KEY ?? "";
+import { getBotApiConfigForRequest } from './platformServer';
 
 export class BotApiError extends Error {
   status: number;
@@ -12,9 +11,17 @@ export class BotApiError extends Error {
 }
 
 async function botRequest(path: string, options: RequestInit) {
+  const config = await getBotApiConfigForRequest();
+  const url = path.startsWith('http') ? path : `${config.url}${path}`;
   let res: Response;
   try {
-    res = await fetch(`${BOT_API_URL}${path}`, options);
+    res = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers ?? {}),
+        'x-api-key': config.key,
+      },
+    });
   } catch {
     throw new Error('Bot is currently offline or unreachable.');
   }
@@ -36,15 +43,22 @@ async function botRequest(path: string, options: RequestInit) {
 function botHeaders(userId?: string): HeadersInit {
   return {
     "Content-Type": "application/json",
-    "x-api-key": BOT_API_KEY,
     "x-user-id": userId ?? "",
   };
 }
 
-async function safeFetch(url: string, options?: RequestInit) {
+async function safeFetch(path: string, options?: RequestInit) {
+  const config = await getBotApiConfigForRequest();
+  const url = path.startsWith('http') ? path : `${config.url}${path}`;
   let res: Response;
   try {
-    res = await fetch(url, options);
+    res = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options?.headers ?? {}),
+        'x-api-key': config.key,
+      },
+    });
   } catch {
     throw new Error('Bot is currently offline or unreachable.');
   }
@@ -63,7 +77,7 @@ async function safeFetch(url: string, options?: RequestInit) {
 
 export async function filterBotGuilds(guildIds: string[]): Promise<string[]> {
   try {
-    const res = await safeFetch(`${BOT_API_URL}/api/guilds/filter`, {
+    const res = await safeFetch(`/api/guilds/filter`, {
       method: 'POST',
       headers: botHeaders(),
       body: JSON.stringify({ guildIds }),
@@ -77,7 +91,7 @@ export async function filterBotGuilds(guildIds: string[]): Promise<string[]> {
 }
 
 export async function getBotGuild(guildId: string) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}`, {
+  const res = await safeFetch(`/api/guilds/${guildId}`, {
     headers: botHeaders(),
     cache: "no-store",
   });
@@ -143,7 +157,7 @@ export async function updateBotGuild(
   updates: Record<string, unknown>,
   userId?: string,
 ) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}`, {
+  const res = await safeFetch(`/api/guilds/${guildId}`, {
     method: "PATCH",
     headers: botHeaders(userId),
     body: JSON.stringify(updates),
@@ -153,7 +167,7 @@ export async function updateBotGuild(
 }
 
 export async function getBotPolls(guildId: string) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}/polls`, {
+  const res = await safeFetch(`/api/guilds/${guildId}/polls`, {
     headers: botHeaders(),
     cache: 'no-store',
   });
@@ -172,7 +186,7 @@ export async function createBotPoll(
   },
   userId?: string
 ) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}/polls`, {
+  const res = await safeFetch(`/api/guilds/${guildId}/polls`, {
     method: 'POST',
     headers: botHeaders(userId),
     body: JSON.stringify(body),
@@ -182,7 +196,7 @@ export async function createBotPoll(
 }
 
 export async function deleteBotPoll(guildId: string, messageId: string, userId?: string) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}/polls/${messageId}`, {
+  const res = await safeFetch(`/api/guilds/${guildId}/polls/${messageId}`, {
     method: 'DELETE',
     headers: botHeaders(userId),
     cache: 'no-store',
@@ -203,7 +217,7 @@ export async function createBotGiveaway(
   userId?: string
 ) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/giveaways`,
+    `/api/guilds/${guildId}/giveaways`,
     {
       method: "POST",
       headers: botHeaders(userId),
@@ -217,7 +231,7 @@ export async function createBotGiveaway(
 
 export async function deleteBotGiveaway(guildId: string, messageId: string, userId?: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/giveaways/${messageId}`,
+    `/api/guilds/${guildId}/giveaways/${messageId}`,
     {
       method: "DELETE",
       headers: botHeaders(userId),
@@ -230,7 +244,7 @@ export async function deleteBotGiveaway(guildId: string, messageId: string, user
 
 export async function getBotGiveaways(guildId: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/giveaways`,
+    `/api/guilds/${guildId}/giveaways`,
     {
       headers: botHeaders(),
       cache: "no-store",
@@ -241,7 +255,7 @@ export async function getBotGiveaways(guildId: string) {
 
 export async function deleteReactionRoles(guildId: string, messageId: string, userId?: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/reactionroles/${messageId}`,
+    `/api/guilds/${guildId}/reactionroles/${messageId}`,
     {
       method: "DELETE",
       headers: botHeaders(userId),
@@ -254,7 +268,7 @@ export async function deleteReactionRoles(guildId: string, messageId: string, us
 
 export async function exclusiveReactionRoles(guildId: string, messageId: string, userId?: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/reactionroles/${messageId}/exclusive`,
+    `/api/guilds/${guildId}/reactionroles/${messageId}/exclusive`,
     {
       method: "POST",
       headers: botHeaders(userId),
@@ -267,7 +281,7 @@ export async function exclusiveReactionRoles(guildId: string, messageId: string,
 
 export async function updateReactionRoles(guildId: string, messageId: string, data: any, userId?: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/reactionroles/${messageId}`,
+    `/api/guilds/${guildId}/reactionroles/${messageId}`,
     {
       method: "PATCH",
       headers: botHeaders(userId),
@@ -281,7 +295,7 @@ export async function updateReactionRoles(guildId: string, messageId: string, da
 
 export async function fetchReactionRoles(guildId: string, messageId: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/reactionroles/${messageId}`,
+    `/api/guilds/${guildId}/reactionroles/${messageId}`,
     { 
       headers: botHeaders(),
       cache: "no-store",
@@ -293,7 +307,7 @@ export async function fetchReactionRoles(guildId: string, messageId: string) {
 
 export async function createReactionRoles(guildId: string, data: any, userId?: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/reactionroles/`,
+    `/api/guilds/${guildId}/reactionroles/`,
     {
       method: "POST",
       headers: botHeaders(userId),
@@ -307,7 +321,7 @@ export async function createReactionRoles(guildId: string, data: any, userId?: s
 
 export async function updateBotTheme(guildId: string, color: string, userId?: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/theme`,
+    `/api/guilds/${guildId}/theme`,
     {
       method: 'POST',
       headers: botHeaders(userId),
@@ -337,8 +351,8 @@ export async function setupTempChannels(
   } = {},
   userId?: string
 ) {
-  const res = await fetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/tempchannels/setup`,
+  const res = await safeFetch(
+    `/api/guilds/${guildId}/tempchannels/setup`,
     {
       method: "POST",
       headers: botHeaders(userId),
@@ -358,8 +372,8 @@ export async function setupTempChannels(
 }
 
 export async function resetTempChannels(guildId: string, userId?: string) {
-  const res = await fetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/tempchannels/reset`,
+  const res = await safeFetch(
+    `/api/guilds/${guildId}/tempchannels/reset`,
     {
       method: "POST",
       headers: botHeaders(userId),
@@ -378,7 +392,7 @@ export async function resetTempChannels(guildId: string, userId?: string) {
 }
 
 export async function getBotHealth() {
-  const res = await safeFetch(`${BOT_API_URL}/health`, {
+  const res = await safeFetch(`/health`, {
     cache: "no-store",
   });
   return res.json();
@@ -393,7 +407,7 @@ export async function runBotCheckup(guildId: string) {
 }
 
 export async function getUserReminders() {
-  const res = await safeFetch(`${BOT_API_URL}/api/reminders`, {
+  const res = await safeFetch(`/api/reminders`, {
     headers: botHeaders(),
     cache: "no-store",
   });
@@ -401,7 +415,7 @@ export async function getUserReminders() {
 }
 
 export async function getBotGuildBirthdays(guildId: string) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}/birthdays`, {
+  const res = await safeFetch(`/api/guilds/${guildId}/birthdays`, {
     headers: botHeaders(),
     cache: "no-store",
   });
@@ -409,7 +423,7 @@ export async function getBotGuildBirthdays(guildId: string) {
 }
 
 export async function forceBotBirthday(guildId: string, userId: string, actorUserId?: string) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}/birthdays/force`, {
+  const res = await safeFetch(`/api/guilds/${guildId}/birthdays/force`, {
     method: "POST",
     headers: botHeaders(actorUserId),
     body: JSON.stringify({ userId }),
@@ -419,7 +433,7 @@ export async function forceBotBirthday(guildId: string, userId: string, actorUse
 }
 
 export async function addBirthdayBlacklist(guildId: string, userId: string, actorUserId?: string) {
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}/birthdays/blacklist`, {
+  const res = await safeFetch(`/api/guilds/${guildId}/birthdays/blacklist`, {
     method: "POST",
     headers: botHeaders(actorUserId),
     body: JSON.stringify({ userId }),
@@ -430,7 +444,7 @@ export async function addBirthdayBlacklist(guildId: string, userId: string, acto
 
 export async function removeBirthdayBlacklist(guildId: string, userId: string, actorUserId?: string) {
   const res = await safeFetch(
-    `${BOT_API_URL}/api/guilds/${guildId}/birthdays/blacklist/${encodeURIComponent(userId)}`,
+    `/api/guilds/${guildId}/birthdays/blacklist/${encodeURIComponent(userId)}`,
     {
       method: "DELETE",
       headers: botHeaders(actorUserId),
@@ -442,7 +456,7 @@ export async function removeBirthdayBlacklist(guildId: string, userId: string, a
 
 export async function searchBotGuildMembers(guildId: string, query?: string) {
   const qs = query ? `?query=${encodeURIComponent(query)}` : "";
-  const res = await safeFetch(`${BOT_API_URL}/api/guilds/${guildId}/members${qs}`, {
+  const res = await safeFetch(`/api/guilds/${guildId}/members${qs}`, {
     headers: botHeaders(),
     cache: "no-store",
   });
@@ -683,11 +697,11 @@ export async function publishBotForm(
   );
 }
 
-export async function getBotUserProfiles(ids: string[]) {
-  const res = await safeFetch(`${BOT_API_URL}/api/users/profiles`, {
+export async function getBotUserProfiles(ids: string[], guildId?: string) {
+  const res = await safeFetch(`/api/users/profiles`, {
     method: "POST",
     headers: botHeaders(),
-    body: JSON.stringify({ ids }),
+    body: JSON.stringify({ ids, ...(guildId ? { guildId } : {}) }),
     cache: "no-store",
   });
   return res.json();

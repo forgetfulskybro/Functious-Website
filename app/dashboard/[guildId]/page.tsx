@@ -3,14 +3,17 @@ import { getSession, getSessionGuilds, canManageGuild } from '@/lib/auth';
 import { redirect, notFound } from 'next/navigation';
 import GuildDashboard from './GuildDashboard';
 import type { Metadata } from 'next';
+import { getRequestPlatform } from '@/lib/platformServer';
+import { platformTerms } from '@/lib/platform';
 
 export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ guildId: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { guildId } = await params;
-  return { title: 'Community Dashboard' };
+  await params;
+  const terms = platformTerms(await getRequestPlatform());
+  return { title: `${terms.Noun} Dashboard` };
 }
 
 export default async function GuildPage({ params }: Props) {

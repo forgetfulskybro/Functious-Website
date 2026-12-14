@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getOAuthUrl, safeNextPath } from '@/lib/auth';
+import { normalizePlatform, OAUTH_PLATFORM_COOKIE } from '@/lib/platform';
 
 function isAuthPath(path: string): boolean {
   return (
@@ -31,6 +32,17 @@ function requestedNext(req: NextRequest): string | null {
 
 export async function GET(req: NextRequest) {
   const next = requestedNext(req);
-  const url = getOAuthUrl(next ?? undefined);
-  return NextResponse.redirect(url);
+  const platform =
+    normalizePlatform(req.nextUrl.searchParams.get('platform')) ?? 'fluxer';
+  const url = getOAuthUrl(next ?? undefined, platform);
+
+  const res = NextResponse.redirect(url);
+  res.cookies.set(OAUTH_PLATFORM_COOKIE, platform, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 60 * 10,
+  });
+  return res;
 }

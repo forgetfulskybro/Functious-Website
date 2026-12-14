@@ -5,13 +5,13 @@ import Image from 'next/image';
 import React, { useState, useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useHealthWs } from '@/hooks/useHealthWs';
+import { usePlatform } from '@/hooks/usePlatform';
 import type { FluxerUser, DashboardGuild } from '@/lib/types';
-
-function guildIconUrl(id: string, icon: string | null): string | null {
-  if (!icon) return null;
-  const ext = icon.startsWith('a_') ? 'gif' : 'png';
-  return `https://fluxerusercontent.com/icons/${id}/${icon}.${ext}?size=64`;
-}
+import {
+  platformAvatarUrl,
+  platformGuildIconUrl,
+  platformTerms,
+} from '@/lib/platform';
 
 function isGif(src: string | null): boolean {
   return !!src && (src.includes('.gif') || src.endsWith('.gif'));
@@ -108,6 +108,11 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ user, guilds, activeGuildId, currentPage }: SidebarProps) {
+  const platform = usePlatform();
+  const terms = platformTerms(platform);
+  const guildIconUrl = (id: string, icon: string | null) =>
+    platformGuildIconUrl(platform, id, icon);
+  const avatar = platformAvatarUrl(platform, user.id, user.avatar) ?? '/Functious_circle.png';
   const { status } = useHealthWs();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -167,7 +172,7 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
         : 'information';
 
   const backHref = currentPage === 'profile' ? '/dashboard' : activeGuildId ? '/dashboard' : '/';
-  const backLabel = currentPage === 'profile' ? 'Dashboard' : activeGuildId ? 'All communities' : 'Homepage';
+  const backLabel = currentPage === 'profile' ? 'Dashboard' : activeGuildId ? `All ${terms.plural}` : 'Homepage';
 
   const SidebarContent = (
     <>
@@ -183,7 +188,7 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
           />
           <div>
             <p className="text-orange-warm font-bold text-sm leading-none">Functious</p>
-            <a href={"/status"} className={['text-xs mt-0.5', status?.online ? 'text-green-400' : 'text-white/35'].join(' ')}>
+            <a href={`/status?platform=${platform}`} className={['text-xs mt-0.5', status?.online ? 'text-green-400' : 'text-white/35'].join(' ')}>
               {status?.online ? '● Online' : '○ Offline'}
             </a>
           </div>
@@ -217,18 +222,18 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
                       alt={activeGuild.name}
                       width={18}
                       height={18}
-                      className="rounded-full flex-shrink-0"
+                      className="h-[18px] w-[18px] rounded-full flex-shrink-0 object-cover"
                       unoptimized={isGif(guildIconUrl(activeGuild.id, activeGuild.icon))}
                     />
                   ) : (
-                    <div className="w-4.5 h-4.5 rounded-full bg-orange/20 flex items-center justify-center text-orange-warm text-[9px] font-bold flex-shrink-0">
+                    <div className="h-[18px] w-[18px] rounded-full bg-orange/20 flex items-center justify-center text-orange-warm text-[9px] font-bold flex-shrink-0">
                       {initials(activeGuild.name)}
                     </div>
                   )}
                   <span className="truncate text-xs font-medium">{activeGuild.name}</span>
                 </span>
               ) : (
-                <span className="text-white/40 text-xs">Select a community</span>
+                <span className="text-white/40 text-xs">Select a {terms.noun}</span>
               )}
               <svg
                 className={['w-3 h-3 text-white/30 flex-shrink-0 transition-transform duration-200', dropdownOpen ? 'rotate-180' : ''].join(' ')}
@@ -240,7 +245,7 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
 
             {dropdownOpen && (
               <div className="absolute left-0 right-0 top-full mt-1 rounded-lg bg-[#1a0e0e]/95 backdrop-blur-md shadow-xl py-1.5 z-20">
-                <p className="text-white/30 text-[10px] px-3 mb-1 uppercase tracking-widest font-semibold">Communities</p>
+                <p className="text-white/30 text-[10px] px-3 mb-1 uppercase tracking-widest font-semibold">{terms.Plural}</p>
                 {guilds.filter(g => g.botPresent).map(guild => (
                   <Link
                     key={guild.id}
@@ -257,7 +262,7 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
                         alt={guild.name}
                         width={18}
                         height={18}
-                        className="rounded-full flex-shrink-0"
+                        className="h-4 w-4 rounded-full flex-shrink-0 object-cover"
                         unoptimized={isGif(guildIconUrl(guild.id, guild.icon))}
                       />
                     ) : (
@@ -283,7 +288,7 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
                   <svg className="w-3.5 h-3.5 text-white/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <path d="M3 12a9 9 0 0 1 9-9 9 9 0 0 1 6.36 2.64L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9 9 0 0 1-6.36-2.64L3 16M3 21v-5h5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
-                  All communities
+                  All {terms.plural}
                 </Link>
               </div>
             )}
@@ -292,7 +297,7 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
 
         {activeGuildId && (
           <div className="mt-3 border-t border-white/5 pt-3">
-            <p className="text-white/25 text-[10px] px-3 mb-1.5 uppercase tracking-widest font-semibold">Community</p>
+            <p className="text-white/25 text-[10px] px-3 mb-1.5 uppercase tracking-widest font-semibold">{terms.Noun}</p>
             <ul className="flex flex-col gap-0.5">
               {GUILD_NAV_LINKS.map(link => {
                 const href = `/dashboard/${activeGuildId}${link.href ? `/${link.href}` : ''}`;
@@ -356,14 +361,12 @@ export default function Sidebar({ user, guilds, activeGuildId, currentPage }: Si
             className="flex items-center gap-2.5 flex-1 min-w-0 focus-visible:outline-none"
           >
             <Image
-              src={user.avatar
-                ? `https://fluxerusercontent.com/avatars/${user.id}/${user.avatar}.${user.avatar.startsWith('a_') ? 'gif' : 'png'}?size=64`
-                : `https://fluxerstatic.com/avatars/${Number(BigInt(user.id) >> BigInt(22)) % 6}.png`}
+              src={avatar}
               alt={user.username}
               width={26}
               height={26}
               className="rounded-full flex-shrink-0"
-              unoptimized={!!user.avatar?.startsWith('a_')}
+              unoptimized={avatar.includes('.gif')}
             />
             <div className="flex-1 min-w-0">
               <p className="text-white/75 group-hover:text-orange-warm text-xs font-medium truncate transition-colors">

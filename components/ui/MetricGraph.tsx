@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import type { Platform } from "@/lib/platform";
 
 export type RangeKey = "24h" | "7d" | "30d" | "90d";
 
@@ -59,6 +60,7 @@ interface MetricGraphProps {
   color: string;
   range?: RangeKey;
   initialRange?: RangeKey;
+  platform: Platform;
 }
 
 export function MetricGraph({
@@ -68,6 +70,7 @@ export function MetricGraph({
   color,
   range: externalRange,
   initialRange = "7d",
+  platform,
 }: MetricGraphProps) {
   const [internalRange, setInternalRange] = useState<RangeKey>(initialRange);
   const range = externalRange ?? internalRange;
@@ -87,7 +90,9 @@ export function MetricGraph({
       setError(null);
       setLineLength(null);
       try {
-        const res = await fetch(`/api/status/metrics/${metric}?range=${r}`);
+        const res = await fetch(
+          `/api/status/metrics/${metric}?range=${r}&platform=${platform}`,
+        );
         const json = await res.json();
         setBuckets(Array.isArray(json.buckets) ? json.buckets : []);
         setAnimKey((k) => k + 1);
@@ -98,7 +103,7 @@ export function MetricGraph({
         setLoading(false);
       }
     },
-    [metric]
+    [metric, platform]
   );
 
   useEffect(() => {

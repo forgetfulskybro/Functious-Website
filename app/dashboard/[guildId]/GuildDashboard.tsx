@@ -9,6 +9,12 @@ import { useUserProfiles } from '@/hooks/useUserProfiles';
 import Sidebar from '@/components/layout/Sidebar';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePlatform } from '@/hooks/usePlatform';
+import {
+  platformAvatarUrl,
+  platformGuildIconUrl,
+  platformTerms,
+} from '@/lib/platform';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -33,12 +39,6 @@ function formatRelative(ts: number): string {
   if (d < 62) return diff >= 0 ? `in ${d}d` : `${d}d ago`;
   const mo = Math.floor(d / 30);
   return diff >= 0 ? `in ${mo}mo` : `${mo}mo ago`;
-}
-
-function avatarCdn(userId: string, avatar: string | null): string | null {
-  if (!avatar) return null;
-  const ext = avatar.startsWith('a_') ? 'gif' : 'png';
-  return `https://fluxerusercontent.com/avatars/${userId}/${avatar}.${ext}?size=64`;
 }
 
 function isGif(src: string | null): boolean {
@@ -227,6 +227,8 @@ export default function GuildDashboard({
   initialData: GuildData;
 }) {
   const { guild, loading, error, refresh } = useGuildData(initialData.id);
+  const platform = usePlatform();
+  const terms = platformTerms(platform);
   const liveGuilds = useBotPresence(guilds);
   const data = guild ?? initialData;
 
@@ -271,9 +273,7 @@ export default function GuildDashboard({
     showToast('Roles synced', { description: 'Role list has been refreshed.' });
   }, [activeGuildId, refresh]);
 
-  const iconUrl = userGuild.icon
-    ? `https://fluxerusercontent.com/icons/${userGuild.id}/${userGuild.icon}.png?size=64`
-    : null;
+  const iconUrl = platformGuildIconUrl(platform, userGuild.id, userGuild.icon);
 
   const totalPolls = ((data as any).activePolls ?? []).length;
   const totalGiveaways = ((data as any).activeGiveaways ?? []).length;
@@ -294,7 +294,7 @@ export default function GuildDashboard({
       <main className="flex-1 px-4 py-6 sm:px-6 sm:py-10 w-full max-w-3xl mx-auto">
         <div className="flex flex-wrap items-center gap-4 sm:gap-5 mb-8 sm:mb-10 pb-6 sm:pb-7 border-b border-white/5">
           {iconUrl ? (
-            <Image src={iconUrl} alt={userGuild.name ?? 'Community'} width={52} height={52} className="rounded-2xl flex-shrink-0" />
+            <Image src={iconUrl} alt={userGuild.name ?? terms.Noun} width={52} height={52} className="h-[52px] w-[52px] rounded-2xl flex-shrink-0 object-cover" />
           ) : (
             <div className="w-[52px] h-[52px] rounded-2xl bg-orange/15 flex items-center justify-center text-orange-warm text-2xl font-bold flex-shrink-0">
               {(userGuild.name ?? 'S')[0]}
@@ -356,7 +356,7 @@ export default function GuildDashboard({
                 Birthdays
               </p>
               <p className="text-white/25 text-xs mt-1">
-                Upcoming birthday announcements in this community
+                Upcoming birthday announcements in this {terms.noun}
               </p>
             </div>
           </div>
@@ -387,7 +387,12 @@ export default function GuildDashboard({
                     const name =
                       profile?.globalName ?? profile?.username ?? entry.globalName ?? entry.username ?? entry.userId;
                     const avatarSrc =
-                      profile?.avatarUrl ?? avatarCdn(entry.userId, profile?.avatar ?? entry.avatar);
+                      profile?.avatarUrl ??
+                      platformAvatarUrl(
+                        platform,
+                        entry.userId,
+                        profile?.avatar ?? entry.avatar,
+                      );
                     return (
                       <li key={entry.userId} className="flex items-center gap-3">
                         {avatarSrc ? (
@@ -435,7 +440,7 @@ export default function GuildDashboard({
         </div>
 
         <div className="mb-8">
-          <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest mb-4">Community</p>
+          <p className="text-white/35 text-[10px] font-semibold uppercase tracking-widest mb-4">{terms.Noun}</p>
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -450,7 +455,7 @@ export default function GuildDashboard({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <NavCard href={`${base}/birthdays`} label="Birthdays" desc="Member and community birthday announcements" icon={icons.birthdays} />
+              <NavCard href={`${base}/birthdays`} label="Birthdays" desc={`Member and ${terms.noun} birthday announcements`} icon={icons.birthdays} />
               <NavCard href={`${base}/events`} label="Events" desc="RSVP events with reminders and recurrence" icon={icons.events} />
               <NavCard href={`${base}/forms`} label="Forms" desc="Private applications with reviewer workflows" icon={icons.forms} />
               <NavCard href={`${base}/reaction-roles`} label="Reaction Roles" desc="Self-assignable roles from reactions" icon={icons.reactions} />
@@ -479,7 +484,7 @@ export default function GuildDashboard({
               <NavCard href={`${base}/configuration`} label="Configuration" desc="Prefix, language, health checkup and command policies" icon={icons.config} />
               <NavCard href={`${base}/roles-permissions`} label="Roles & Permissions"  desc="Join roles, bypass, sticky roles" icon={icons.roles} />
               <NavCard href={`${base}/tempchannels`} label="Temp Channels"  desc="Voice channels that auto-create on join" icon={icons.channels} />
-              <NavCard href={`${base}/tags`} label="Tags" desc="Custom community shortcuts and commands" icon={icons.tags} />
+              <NavCard href={`${base}/tags`} label="Tags" desc={`Custom ${terms.noun} shortcuts and commands`} icon={icons.tags} />
             </div>
           )}
         </div>

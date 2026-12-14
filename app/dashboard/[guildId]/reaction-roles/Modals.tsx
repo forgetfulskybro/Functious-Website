@@ -12,6 +12,21 @@ import { useChannelProfiles, KnownChannel } from '@/hooks/useChannelProfiles';
 
 const MESSAGE_CACHE_TTL_MS = 5 * 60_000;
 const VIEW_ROLES_PER_PAGE = 4;
+const ROLE_SWAP_TOKEN = '\u0000role-placeholder-swap\u0000';
+
+function swapRolePlaceholders(content: string, first: string, second: string) {
+  if (!content || !first || !second || first === second) return content;
+  const a = `{role:${first}}`;
+  const b = `{role:${second}}`;
+  if (!content.includes(a) || !content.includes(b)) return content;
+  return content
+    .split(a)
+    .join(ROLE_SWAP_TOKEN)
+    .split(b)
+    .join(a)
+    .split(ROLE_SWAP_TOKEN)
+    .join(b);
+}
 
 export interface ReactionRoleMapping {
   emoji: string;
@@ -122,7 +137,7 @@ export function ReactionRoleModal({
   const [exclusive, setExclusive] = useState(!!(initial?.exclusive));
   const [submitting, setSubmitting] = useState(false);
   const [mappingPage, setMappingPage] = useState(0);
-  const MAPPINGS_PER_PAGE = 3;
+  const MAPPINGS_PER_PAGE = 6;
 
   const typeOptions = [
     { value: 'content', label: 'Text Message' },
@@ -153,6 +168,24 @@ export function ReactionRoleModal({
   function removeMapping(idx: number) {
     if (mappings.length <= 1) return;
     setMappings((p) => p.filter((_, i) => i !== idx));
+  }
+
+  function moveMapping(idx: number, delta: -1 | 1) {
+    const target = idx + delta;
+    if (target < 0 || target >= mappings.length) return;
+
+    setMappings((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(target, 0, moved);
+      return next.map((m, i) => ({ ...m, position: i + 1 }));
+    });
+
+    const first = mappings[idx]?.name;
+    const second = mappings[target]?.name;
+    if (first && second) setContent((text) => swapRolePlaceholders(text, first, second));
+
+    setMappingPage(Math.floor(target / MAPPINGS_PER_PAGE));
   }
 
   useEffect(() => {
@@ -367,7 +400,7 @@ export function ReactionRoleModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
-      <div className="relative w-full max-w-lg rounded-2xl bg-[#160a0a] shadow-2xl overflow-visible">
+      <div className="relative w-full max-w-lg lg:max-w-4xl rounded-2xl bg-[#160a0a] shadow-2xl overflow-visible">
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#2A1313]">
           <div>
             <h2 className="text-white font-bold text-lg">
@@ -386,8 +419,9 @@ export function ReactionRoleModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="p-6 max-h-[80vh] overflow-y-auto">
+          <div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-start-1">
             <div className="flex flex-col min-w-0">
               <label className="block text-white/50 text-xs font-medium mb-1.5">Type</label>
               <div className="h-10 [&_>_*]:!h-10 [&_>_*]:!min-h-[40px] [&_button]:!h-10 [&_button]:!min-h-[40px]">
@@ -415,7 +449,7 @@ export function ReactionRoleModal({
           </div>
 
           {type === 'custom' && (
-            <div>
+            <div className="lg:col-start-1">
               <label className="block text-white/50 text-xs font-medium mb-1.5">
                 Message link or ID
               </label>
@@ -433,7 +467,7 @@ export function ReactionRoleModal({
           )}
 
           {type !== 'custom' && (
-            <div>
+            <div className="lg:col-start-1">
               <label className="block text-white/50 text-xs font-medium mb-1.5">
                 Message content
                 <span className="text-white/25 ml-1">Use {'{role:Name}'} placeholders</span>
@@ -456,7 +490,7 @@ export function ReactionRoleModal({
             </div>
           )}
 
-          <div className="rounded-xl bg-white/[0.03] p-4 space-y-3">
+          <div className="rounded-xl bg-white/[0.03] p-4 space-y-3 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:self-start">
             <div className="flex items-center justify-between">
               <p className="text-white/40 text-xs font-semibold uppercase tracking-widest">
                 Emoji → Role
@@ -525,6 +559,34 @@ export function ReactionRoleModal({
                       />
                     </div>
                     {mappings.length > 1 && (
+                      <div className="h-10 min-h-[40px] w-7 flex-shrink-0 flex flex-col rounded-lg overflow-hidden bg-white/[0.03]">
+                        <button
+                          type="button"
+                          onClick={() => moveMapping(i, -1)}
+                          disabled={i === 0}
+                          aria-label="Move role up"
+                          title="Move up"
+                          className="flex-1 flex items-center justify-center text-white/25 hover:text-white hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-white/25 transition-colors"
+                        >
+                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveMapping(i, 1)}
+                          disabled={i === mappings.length - 1}
+                          aria-label="Move role down"
+                          title="Move down"
+                          className="flex-1 flex items-center justify-center text-white/25 hover:text-white hover:bg-white/10 disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-white/25 transition-colors"
+                        >
+                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                            <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+                    {mappings.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeMapping(i)}
@@ -549,7 +611,7 @@ export function ReactionRoleModal({
             />
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-start-1 lg:self-start">
             {type !== 'custom' && (
               <label className="flex items-center justify-between cursor-pointer">
                 <div>
@@ -568,7 +630,9 @@ export function ReactionRoleModal({
             </label>
           </div>
 
-          <div className="flex gap-3 pt-4">
+          </div>
+
+          <div className="flex gap-3 pt-6">
             <button
               type="button"
               onClick={onClose}
