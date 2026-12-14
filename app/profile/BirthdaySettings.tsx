@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import type { FluxerUser, DashboardGuild, BirthdayData, FluxerGuild } from '@/lib/types';
 import { Toggle } from '@/components/ui/Toggle';
@@ -63,14 +62,9 @@ function formatRelative(ts: number): string {
 
 function guildIconUrl(id: string, icon: string | null): string | null {
   if (!icon) return null;
-  // Strafe sends a full icon URL. Fluxer sends a hash that needs the CDN.
   if (/^https?:\/\//i.test(icon)) return icon;
   const ext = icon.startsWith('a_') ? 'gif' : 'png';
   return `https://fluxerusercontent.com/icons/${id}/${icon}.${ext}?size=64`;
-}
-
-function isGif(src: string | null): boolean {
-  return !!src && (src.includes('.gif') || src.endsWith('.gif'));
 }
 
 function initials(name: string): string {
@@ -428,13 +422,13 @@ export default function BirthdaySettings({
                             <li key={g.id} className="py-3 flex items-center gap-3">
                               <div className="relative shrink-0">
                                 {icon ? (
-                                  <Image
+                                  <img
                                     src={icon}
                                     alt={g.name}
                                     width={28}
                                     height={28}
-                                    className="rounded-full"
-                                    unoptimized={isGif(icon)}
+                                    loading="lazy"
+                                    className="h-7 w-7 rounded-full object-cover"
                                   />
                                 ) : (
                                   <div className="w-7 h-7 rounded-full bg-orange/20 flex items-center justify-center text-orange-warm text-[10px] font-bold">
