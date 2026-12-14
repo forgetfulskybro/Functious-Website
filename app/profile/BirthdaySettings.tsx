@@ -63,6 +63,8 @@ function formatRelative(ts: number): string {
 
 function guildIconUrl(id: string, icon: string | null): string | null {
   if (!icon) return null;
+  // Strafe sends a full icon URL. Fluxer sends a hash that needs the CDN.
+  if (/^https?:\/\//i.test(icon)) return icon;
   const ext = icon.startsWith('a_') ? 'gif' : 'png';
   return `https://fluxerusercontent.com/icons/${id}/${icon}.${ext}?size=64`;
 }
