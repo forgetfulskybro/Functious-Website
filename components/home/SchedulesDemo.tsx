@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { ChannelDemo, type TimelineStep, type StepExplanation } from '@/components/ui/ChannelDemo';
+import { TwemojiImg } from '@/components/ui/Twemoji';
 
 function formatRelative(date: Date): string {
   const now = new Date();
@@ -86,7 +87,14 @@ export default function ScheduledMessagesDemo() {
             message: {
               id: 'cmd',
               author: 'user',
-              content: <span className="font-mono text-[13px] text-white/75">f!schedule content #announcements</span>,
+              content: (
+                <span className="font-mono text-[13px] text-white/75">
+                  f!schedule content{' '}
+                  <span className="inline-flex items-center rounded-md bg-[#3f4a5a] px-1.5 py-px font-sans text-sm font-medium text-[#5ba1e7] ring-1 ring-inset ring-[#5ba1e7]/30">
+                    #announcements
+                  </span>
+                </span>
+              ),
             },
           },
         ],
@@ -343,21 +351,22 @@ export default function ScheduledMessagesDemo() {
               embed: (
                 <OrangeEmbed>
                   <div className="space-y-1.5">
-                    <p><span className="text-orange-light">Message scheduled. It will be sent </span>
+                    <p>Message scheduled. It will be sent{' '}
                       <span
                         className="inline-flex cursor-default items-center gap-1 rounded bg-white/[0.07] px-1.5 py-0.5 text-[11px] text-white/70 underline decoration-white/25 decoration-dotted underline-offset-2"
                         title={sendAtAbsolute}
                       >
-                        <span aria-hidden className="text-[10px] opacity-70">
-                          🕐
+                        <span aria-hidden className="inline-flex opacity-80">
+                          <TwemojiImg emoji="🕐" size={12} />
                         </span>
                         {sendAtRelative}
-                      </span>
-                      <span> in </span>
-                      <span className="inline-flex items-center rounded-md bg-[#3f4a5a] px-1.5 py-px text-[#5ba1e7] text-sm font-medium ring-1 ring-inset ring-[#5ba1e7]/30">
+                      </span>{' '}
+                      in{' '}
+                      <span className="inline-flex items-center rounded-md bg-[#3f4a5a] px-1.5 py-px text-sm font-medium text-[#5ba1e7] ring-1 ring-inset ring-[#5ba1e7]/30">
                         #announcements
-                      </span>                    </p>
-                    <p><span className="text-orange-light">Repeats: weekly</span></p>
+                      </span>
+                    </p>
+                    <p>Repeats: weekly</p>
                   </div>
                 </OrangeEmbed>
               ),

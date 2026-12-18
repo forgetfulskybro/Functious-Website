@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import type { FluxerUser } from '@/lib/types';
 import { useSessionUser } from '@/hooks/useSessionUser';
+import { TwemojiImg, TwemojiText } from './Twemoji';
 
 export type Author = 'user' | 'bot';
 
@@ -287,7 +288,7 @@ export function ChannelDemo({
                       isActive ? 'text-white' : 'text-white/55',
                     ].join(' ')}
                   >
-                    {step.label}
+                    <TwemojiText text={step.label} size={14} />
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-white/40">
                     {step.detail}
@@ -543,14 +544,21 @@ function ReactionPill({
   return (
     <span
       className={[
-        'flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm transition-colors duration-200',
+        'inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors duration-200',
         highlighted
-          ? 'border-[#413CDA] bg-[#221F5D] text-white'
-          : 'border-white/20 bg-white/5 text-white/70',
+          ? 'border-[#413CDA] bg-[#221F5D]'
+          : 'border-white/15 bg-white/5',
       ].join(' ')}
     >
-      {emoji}
-      <span className="text-xs text-white/50">{count}</span>
+      <TwemojiImg emoji={emoji} size={18} />
+      <span
+        className={[
+          'text-xs font-medium leading-none',
+          highlighted ? 'text-white' : 'text-white/60',
+        ].join(' ')}
+      >
+        {count}
+      </span>
     </span>
   );
 }

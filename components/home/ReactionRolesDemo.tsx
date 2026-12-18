@@ -2,25 +2,26 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChannelDemo, type TimelineStep, type StepExplanation } from '@/components/ui/ChannelDemo';
+import { TwemojiImg } from '@/components/ui/Twemoji';
 
 export function formatRoleTag(name: string): string {
   return `{role:${name}}`;
 }
 
 const ROLES = [
-  { name: 'Blue', emoji: '🔵', color: 'text-blue-400' },
-  { name: 'Red', emoji: '🔴', color: 'text-red-400' },
-  { name: 'Purple', emoji: '🟣', color: 'text-purple-400' },
+  { name: 'Blue', emoji: '🔵' },
+  { name: 'Red', emoji: '🔴' },
+  { name: 'Purple', emoji: '🟣' },
 ];
 
 function roleTagsContent(resolvedCount: number) {
   return (
     <>
-      Color Roles:{' '}
+      <span className="block">Color Roles:</span>
       {ROLES.map((role, i) => {
         const resolved = i < resolvedCount;
         return (
-          <span key={role.name} className="inline-block mr-1">
+          <span key={role.name} className="block">
             <AnimatePresence mode="wait" initial={false}>
               {resolved ? (
                 <motion.span
@@ -28,9 +29,12 @@ function roleTagsContent(resolvedCount: number) {
                   initial={{ opacity: 0, scale: 0.85 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-                  className={`font-semibold ${role.color}`}
+                  className="inline"
                 >
-                  {role.emoji} {role.name}
+                  <span className="mr-1 inline-block align-[-0.18em]">
+                    <TwemojiImg emoji={role.emoji} size={14} />
+                  </span>
+                  {role.name}
                 </motion.span>
               ) : (
                 <motion.span
@@ -168,13 +172,12 @@ const TIMELINE: TimelineStep[] = [
           author: 'user',
           content: (
             <>
-              Color Roles:{' '}
+              <span className="block">Color Roles:</span>
               {ROLES.map(r => (
-                <span
-                  key={r.name}
-                  className="mr-1 inline-block rounded bg-white/10 px-1 font-mono text-xs text-white/60"
-                >
-                  {formatRoleTag(r.name)}
+                <span key={r.name} className="block">
+                  <span className="inline-block rounded bg-white/10 px-1 font-mono text-xs text-white/60">
+                    {formatRoleTag(r.name)}
+                  </span>
                 </span>
               ))}
             </>

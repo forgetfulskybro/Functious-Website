@@ -48,18 +48,14 @@ export default function InviteButton({
         aria-haspopup="dialog"
         aria-label="Add Functious to Fluxer or Strafe"
         className={[
-          'group inline-flex items-center justify-center gap-3 font-semibold',
+          'inline-flex items-center justify-center gap-3 font-semibold',
           compact ? 'rounded-xl' : 'rounded-2xl',
-          'bg-gradient-to-br from-orange-500 via-orange-600 to-rose-500',
-          'bg-[length:200%_200%] bg-[position:0%_0%]',
-          compact ? 'text-white shadow-md shadow-orange-600/20' : 'text-white shadow-xl shadow-orange-600/40',
+          'bg-gradient-to-br from-orange-light via-orange to-red-warm',
+          compact ? 'text-white shadow-md shadow-orange/20' : 'text-white shadow-xl shadow-orange/40',
           'border border-white/20',
-          'hover:bg-[position:100%_100%]',
-          'hover:shadow-2xl hover:shadow-orange-500/50',
-          'hover:text-white',
-          'active:scale-[0.97]',
-          'transition-all duration-300 ease-out',
-          'focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950',
+          'hover:brightness-110 active:scale-[0.97]',
+          'transition duration-150',
+          'focus-visible:ring-2 focus-visible:ring-orange-light focus-visible:ring-offset-2 focus-visible:ring-offset-bg-dark',
           sizeClasses[size],
           className,
         ]
@@ -74,13 +70,13 @@ export default function InviteButton({
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          className="relative text-white/90 group-hover:text-white transition-colors"
+          className="text-white/90"
           aria-hidden="true"
         >
           <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
 
-        <span className="group-hover:text-white transition-colors">{label}</span>
+        <span>{label}</span>
       </button>
 
       <InviteDialog

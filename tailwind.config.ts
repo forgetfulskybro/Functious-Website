@@ -21,7 +21,7 @@ const config: Config = {
         "bg-card":      "#150D0D",
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "Inter", "Geist Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "Space Grotesk", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
     },

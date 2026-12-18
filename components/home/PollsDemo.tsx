@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { ChannelDemo, type TimelineStep, type StepExplanation } from '@/components/ui/ChannelDemo';
+import { TwemojiImg } from '@/components/ui/Twemoji';
 
 const POLL_CMD =
   'f!polls 2h | Do you like capybaras? | Yes | No | Maybe?';
@@ -69,8 +70,8 @@ function PollEmbed({
           className="inline-flex cursor-default items-center gap-1 rounded bg-white/[0.07] px-1.5 py-0.5 text-[11px] text-white/70 underline decoration-white/25 decoration-dotted underline-offset-2"
           title={endsAtAbsolute}
         >
-          <span aria-hidden className="text-[10px] opacity-70">
-            🕐
+          <span aria-hidden className="inline-flex opacity-80">
+            <TwemojiImg emoji="🕐" size={12} />
           </span>
           {endsAtRelative}
         </span>

@@ -4,13 +4,12 @@ import { useEffect, useState } from 'react';
 import { InviteTrigger } from '@/components/ui/InviteDialog';
 
 const className = [
-  'group inline-flex items-center justify-center gap-3 rounded-2xl font-semibold',
+  'inline-flex items-center justify-center gap-3 rounded-2xl font-semibold',
   'bg-white/10 border border-white/20',
-  'text-white/90 shadow-xl shadow-black/30',
-  'hover:bg-white/15 hover:border-white/30 hover:text-white',
-  'active:scale-[0.97]',
-  'transition-all duration-200 ease-out',
-  'focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950',
+  'text-white shadow-xl shadow-black/30',
+  'hover:bg-white/20 active:scale-[0.97]',
+  'transition duration-150',
+  'focus-visible:ring-2 focus-visible:ring-orange-light focus-visible:ring-offset-2 focus-visible:ring-offset-bg-dark',
   'px-9 py-4 text-lg',
 ].join(' ');
 
@@ -25,7 +24,7 @@ function Content() {
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
-        className="text-white/70 group-hover:text-white transition-colors"
+        className="text-white/70"
         aria-hidden="true"
       >
         <rect x="3" y="3" width="7" height="7" rx="1" strokeLinecap="round" strokeLinejoin="round" />
@@ -33,7 +32,7 @@ function Content() {
         <rect x="3" y="14" width="7" height="7" rx="1" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="14" y="14" width="7" height="7" rx="1" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="group-hover:text-white transition-colors">Dashboard</span>
+      <span>Dashboard</span>
     </>
   );
 }
