@@ -2,10 +2,11 @@
 
 import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
-import { platformInviteUrl, type Platform } from '@/lib/platform';
+import { platformInviteUrl, platformSupportInviteUrl, type Platform } from '@/lib/platform';
 import { useSessionPlatform } from '@/hooks/useSessionPlatform';
 
 type DialogMode = 'invite' | 'login';
+type DialogTarget = 'bot' | 'support';
 
 function PlatformMark({ platform }: { platform: Platform }) {
   return (
@@ -26,11 +27,13 @@ function dialogHref(
   mode: DialogMode,
   guildId?: string | null,
   next = '/dashboard',
+  target: DialogTarget = 'bot',
 ): string {
   if (mode === 'login') {
     return `/api/auth/login?platform=${platform}&next=${encodeURIComponent(next)}`;
   }
 
+  if (target === 'support') return platformSupportInviteUrl(platform);
   return platformInviteUrl(platform, guildId);
 }
 
@@ -40,16 +43,19 @@ export function InviteDialog({
   guildId,
   mode = 'invite',
   next = '/dashboard',
+  target = 'bot',
 }: {
   open: boolean;
   onClose: () => void;
   guildId?: string | null;
   mode?: DialogMode;
   next?: string;
+  target?: DialogTarget;
 }) {
   if (!open) return null;
 
   const login = mode === 'login';
+  const support = !login && target === 'support';
 
   return (
     <div
@@ -67,12 +73,18 @@ export function InviteDialog({
       <div className="relative w-full max-w-md overflow-hidden rounded-t-2xl border border-white/10 bg-[#160a0a] shadow-2xl sm:rounded-2xl">
         <div className="relative border-b border-white/5 px-12 py-5 text-center">
           <h2 id="invite-heading" className="text-lg font-semibold text-white">
-            {login ? 'Choose your platform' : 'Add Functious'}
+            {login
+              ? 'Choose your platform'
+              : support
+                ? 'Join our support server'
+                : 'Add Functious'}
           </h2>
           <p className="mt-1 text-xs text-white/40">
             {login
               ? 'Pick the platform you want to sign into.'
-              : 'Choose the version of Functious you want to invite.'}
+              : support
+                ? 'Choose the support server you want to join.'
+                : 'Choose the version of Functious you want to invite.'}
           </p>
           <button
             type="button"
@@ -90,7 +102,7 @@ export function InviteDialog({
           {(['fluxer', 'strafe'] as Platform[]).map((platform) => (
             <a
               key={platform}
-              href={dialogHref(platform, mode, guildId, next)}
+              href={dialogHref(platform, mode, guildId, next, target)}
               target={login ? undefined : '_blank'}
               rel={login ? undefined : 'noopener noreferrer'}
               onClick={onClose}
@@ -106,9 +118,13 @@ export function InviteDialog({
                     ? platform === 'fluxer'
                       ? 'Sign in to manage your Fluxer communities.'
                       : 'Sign in to manage your Strafe spaces.'
-                    : platform === 'fluxer'
-                      ? 'Invite Functious to a Fluxer community.'
-                      : 'Invite Functious to a Strafe space.'}
+                    : support
+                      ? platform === 'fluxer'
+                        ? 'Join the Functious support community on Fluxer.'
+                        : 'Join the Functious support space on Strafe.'
+                      : platform === 'fluxer'
+                        ? 'Invite Functious to a Fluxer community.'
+                        : 'Invite Functious to a Strafe space.'}
                 </span>
               </span>
               <svg viewBox="0 0 24 24" className="h-4 w-4 flex-shrink-0 text-white/20 transition-colors group-hover:text-orange/60" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -121,7 +137,9 @@ export function InviteDialog({
         <p className="border-t border-white/5 px-5 py-3 text-center text-[11px] text-white/25">
           {login
             ? 'You will be redirected to the platform to authorize Functious.'
-            : `You will be asked to choose a ${guildId ? 'space or community' : 'server'} on the next screen.`}
+            : support
+              ? 'The support server invite opens in a new tab.'
+              : `You will be asked to choose a ${guildId ? 'space or community' : 'server'} on the next screen.`}
         </p>
       </div>
     </div>

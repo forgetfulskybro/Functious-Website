@@ -61,6 +61,12 @@ export function platformInviteUrl(platform: Platform, guildId?: string | null): 
   return guildId ? `${base}&guild_id=${encodeURIComponent(guildId)}` : base;
 }
 
+export function platformSupportInviteUrl(platform: Platform): string {
+  return platform === 'strafe'
+    ? 'https://strafe.chat/invite/functious'
+    : 'https://fluxer.gg/functious';
+}
+
 export function platformBotWsUrl(platform: Platform): string | null {
   if (platform === 'strafe') {
     return (

@@ -7,7 +7,8 @@ import type { FluxerUser } from '@/lib/types';
 import { usePathname } from 'next/navigation';
 import { InviteDialog, InviteTrigger } from '@/components/ui/InviteDialog';
 import { usePlatform } from '@/hooks/usePlatform';
-import { platformAvatarUrl } from '@/lib/platform';
+import { useSessionPlatform } from '@/hooks/useSessionPlatform';
+import { platformAvatarUrl, platformSupportInviteUrl, type Platform } from '@/lib/platform';
 
 const NAV_LINKS = [
   { label: 'Features', href: '/#features' },
@@ -20,23 +21,30 @@ const NAV_LINKS = [
 const SUPPORT_LINKS = [
   {
     label: 'Support Community',
-    href: 'https://fluxer.gg/functious',
-    external: true,
+    kind: 'support',
     description: 'Join the community',
   },
   {
     label: 'Status',
+    kind: 'internal',
     href: '/status',
-    external: false,
     description: 'System uptime & latency',
   },
   {
     label: 'Privacy Policy',
+    kind: 'internal',
     href: '/privacy-policy',
-    external: false,
     description: 'How we handle data',
   },
 ] as const;
+
+function openSupportInvite(platform: Platform | null, openDialog: () => void) {
+  if (platform) {
+    window.open(platformSupportInviteUrl(platform), '_blank', 'noopener,noreferrer');
+    return;
+  }
+  openDialog();
+}
 
 function loginNext(pathname: string): string {
   return pathname === '/login' || pathname.startsWith('/auth')
@@ -68,6 +76,8 @@ function Chevron({ open }: { open: boolean }) {
 
 function SupportMenu() {
   const [open, setOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const session = useSessionPlatform();
   const ref = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
@@ -120,24 +130,25 @@ function SupportMenu() {
           <div className="py-1">
             {SUPPORT_LINKS.map((item) => {
               const className =
-                'flex flex-col gap-0.5 px-4 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:bg-white/6 hover:bg-white/6';
+                'flex flex-col gap-0.5 px-4 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:bg-white/6 hover:bg-white/6';
               const labelClass = 'text-white/70 hover:text-white font-medium';
               const descClass = 'text-xs text-white/35';
 
-              if (item.external) {
+              if (item.kind === 'support') {
                 return (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    key={item.label}
+                    type="button"
                     role="menuitem"
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      setOpen(false);
+                      openSupportInvite(session.platform, () => setSupportOpen(true));
+                    }}
                     className={className}
                   >
                     <span className={labelClass}>{item.label}</span>
                     <span className={descClass}>{item.description}</span>
-                  </a>
+                  </button>
                 );
               }
 
@@ -157,6 +168,12 @@ function SupportMenu() {
           </div>
         </div>
       )}
+
+      <InviteDialog
+        open={supportOpen}
+        onClose={() => setSupportOpen(false)}
+        target="support"
+      />
     </div>
   );
 }
@@ -464,7 +481,9 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [user, setUser] = useState<FluxerUser | null>(null);
+  const session = useSessionPlatform();
 
   const pathname = usePathname();
   const platform = usePlatform();
@@ -620,17 +639,18 @@ export default function Navbar() {
                 </p>
                 <ul className="flex flex-col gap-3">
                   {SUPPORT_LINKS.map((item) =>
-                    item.external ? (
-                      <li key={item.href}>
-                        <a
-                          href={item.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => setMobileOpen(false)}
-                          className="block text-sm text-orange-light/80 hover:text-orange-warm transition-colors"
+                    item.kind === 'support' ? (
+                      <li key={item.label}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileOpen(false);
+                            openSupportInvite(session.platform, () => setSupportOpen(true));
+                          }}
+                          className="block w-full text-left text-sm text-orange-light/80 hover:text-orange-warm transition-colors"
                         >
                           {item.label}
-                        </a>
+                        </button>
                       </li>
                     ) : (
                       <li key={item.href}>
@@ -751,6 +771,12 @@ export default function Navbar() {
         onClose={() => setLoginOpen(false)}
         mode="login"
         next={signInNext}
+      />
+
+      <InviteDialog
+        open={supportOpen}
+        onClose={() => setSupportOpen(false)}
+        target="support"
       />
     </header>
   );
