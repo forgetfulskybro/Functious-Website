@@ -291,16 +291,28 @@ export default function ConfigurationClient({
                 <>
                   <SettingRow
                     label="Command Prefix"
-                    description="The prefix used before bot commands, e.g. f!help"
+                    description={
+                      platform === 'strafe'
+                        ? 'Prefix commands are not used on Strafe. Use slash commands instead.'
+                        : 'The prefix used before bot commands, e.g. f!help'
+                    }
                   >
                     <input
                       type="text"
                       defaultValue={data.prefix}
                       maxLength={5}
-                      onBlur={(event) =>
-                        handleSave({ prefix: event.target.value.trim() })
+                      disabled={platform === 'strafe'}
+                      onBlur={
+                        platform === 'strafe'
+                          ? undefined
+                          : (event) =>
+                              handleSave({ prefix: event.target.value.trim() })
                       }
-                      className="w-24 rounded-lg bg-white/5 px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-orange"
+                      className={
+                        platform === 'strafe'
+                          ? 'w-24 cursor-not-allowed rounded-lg bg-white/5 px-3 py-1.5 text-sm text-white/35 opacity-60 focus:outline-none'
+                          : 'w-24 rounded-lg bg-white/5 px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-orange'
+                      }
                       aria-label="Command prefix"
                     />
                   </SettingRow>

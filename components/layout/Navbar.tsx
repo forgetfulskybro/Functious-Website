@@ -297,7 +297,7 @@ function GuestMenu() {
   );
 }
 
-function UserMenu({ user }: { user: FluxerUser }) {
+function UserMenu({ user, isDeveloper }: { user: FluxerUser; isDeveloper?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -383,6 +383,29 @@ function UserMenu({ user }: { user: FluxerUser }) {
               </svg>
               Dashboard
             </Link>
+
+            {isDeveloper && (
+              <Link
+                href="/developer"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-white/70 hover:text-white hover:bg-white/6 transition-colors focus-visible:outline-none focus-visible:bg-white/6"
+              >
+                <svg
+                  className="w-4 h-4 text-white/40"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 17l6-6-6-6M12 19h8" />
+                </svg>
+                Developer
+              </Link>
+            )}
 
             <Link
               href="/profile"
@@ -483,6 +506,7 @@ export default function Navbar() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [user, setUser] = useState<FluxerUser | null>(null);
+  const [isDeveloper, setIsDeveloper] = useState(false);
   const session = useSessionPlatform();
 
   const pathname = usePathname();
@@ -506,7 +530,10 @@ export default function Navbar() {
     fetch('/api/auth/me', { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data?.user) setUser(data.user);
+        if (data?.user) {
+          setUser(data.user);
+          setIsDeveloper(Boolean(data.developer));
+        }
       })
       .catch(() => {});
   }, []);
@@ -569,7 +596,7 @@ export default function Navbar() {
 
           <div className="hidden md:flex items-center gap-3">
             {user ? (
-              <UserMenu user={user} />
+              <UserMenu user={user} isDeveloper={isDeveloper} />
             ) : (
               <GuestMenu />
             )}
@@ -729,6 +756,17 @@ export default function Navbar() {
                       Dashboard →
                     </Link>
                   </li>
+                  {isDeveloper && (
+                    <li>
+                      <Link
+                        href="/developer"
+                        onClick={() => setMobileOpen(false)}
+                        className="block text-sm text-white/70 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
+                      >
+                        Developer →
+                      </Link>
+                    </li>
+                  )}
                   <li>
                     <Link
                       href="/profile"

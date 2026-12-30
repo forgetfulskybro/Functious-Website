@@ -13,21 +13,25 @@ export interface BotApiConfig {
   wsUrl: string | null;
 }
 
-function firstPort(value: string | undefined): string | null {
-  const match = value?.match(/\d+/);
-  return match ? match[0] : null;
-}
-
 export function getBotApiConfigFor(platform: Platform): BotApiConfig {
+  const fluxerUrl = (process.env.BOT_API_URL ?? 'http://localhost:4000')
+    .trim()
+    .replace(/\/+$/, '');
+
   if (platform === 'strafe') {
-    const port = firstPort(process.env.API_PORT);
+    const configured = (
+      process.env.STRAFE_BOT_API_URL ??
+      process.env.STRAFE_API_URL ??
+      ''
+    )
+      .trim()
+      .replace(/\/+$/, '');
     return {
       platform,
-      url: (
-        process.env.STRAFE_BOT_API_URL ??
-        process.env.STRAFE_API_URL ??
-        (port ? `http://localhost:${port}` : 'http://localhost:4000')
-      ).replace(/\/+$/, ''),
+      url:
+        !configured || configured === fluxerUrl
+          ? `${fluxerUrl}/strafe`
+          : configured,
       key:
         process.env.STRAFE_BOT_API_KEY ??
         process.env.STRAFE_API_KEY ??
@@ -42,7 +46,7 @@ export function getBotApiConfigFor(platform: Platform): BotApiConfig {
 
   return {
     platform,
-    url: (process.env.BOT_API_URL ?? 'http://localhost:4000').replace(/\/+$/, ''),
+    url: fluxerUrl,
     key: process.env.BOT_API_KEY ?? '',
     wsUrl: process.env.NEXT_PUBLIC_BOT_WS_URL ?? null,
   };

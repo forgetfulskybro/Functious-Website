@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { EditIncidentModal } from "@/components/ui/EditIncidentModal";
-import { ADMIN_ID } from "@/lib/constants";
 
 export type IncidentItem = {
   id: string;
@@ -85,8 +84,7 @@ export function IncidentsList({
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled) return;
-        const id = data?.user?.id != null ? String(data.user.id) : null;
-        setIsAdmin(!!id && id === ADMIN_ID);
+        setIsAdmin(data?.developer === true);
       })
       .catch(() => {
         if (!cancelled) setIsAdmin(false);

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getVanta } from "@/lib/vanta";
-import { ADMIN_ID } from "@/lib/constants";
+import { isDeveloper } from "@/lib/constants";
 import { getSession } from '@/lib/auth';
 
 export async function PATCH(req: NextRequest) {
   const user = await getSession();
-  if (!user || user.user.id !== ADMIN_ID) {
+  if (!user || !isDeveloper(user.platform, user.user.id)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
