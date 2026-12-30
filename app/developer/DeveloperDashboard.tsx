@@ -7,11 +7,16 @@ import type { Platform } from '@/lib/platform';
 import { platformLabel } from '@/lib/platform';
 import {
   DEVELOPER_TABS,
+  HEALTH_SECTIONS,
   type DeveloperTab,
   type DeveloperTabPayload,
+  type HealthSection,
+  type HealthSectionPayload,
+  type HealthSectionsState,
 } from '@/lib/developerTypes';
 import { formatAgo } from '@/lib/developerFormat';
 import { Notice, useNow } from './ui';
+import { TabSkeleton } from './Skeletons';
 import NumbersTab from './tabs/NumbersTab';
 import HealthTab from './tabs/HealthTab';
 import DatabaseTab from './tabs/DatabaseTab';
@@ -62,6 +67,34 @@ async function fetchTab(
   throw new Error('Unexpected response from the server.');
 }
 
+async function fetchHealthSection(
+  platform: Platform,
+  section: HealthSection,
+): Promise<HealthSectionPayload> {
+  const res = await fetch(
+    `/api/developer/health?platform=${platform}&section=${section}`,
+    { credentials: 'include', cache: 'no-store' },
+  );
+
+  if (res.status === 401) {
+    window.location.href = '/login?next=%2Fdeveloper';
+    throw new Error('Your session expired.');
+  }
+
+  const json: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(
+      isRecord(json) && typeof json.error === 'string'
+        ? json.error
+        : `Request failed (${res.status}).`,
+    );
+  }
+  if (isRecord(json) && json.section === section) {
+    return json as unknown as HealthSectionPayload;
+  }
+  throw new Error('Unexpected response from the server.');
+}
+
 export default function DeveloperDashboard({
   platform: sessionPlatform,
   initial,
@@ -80,11 +113,20 @@ export default function DeveloperDashboard({
   const cacheAtRef = useRef<Partial<Record<CacheKey, number>>>({
     [keyOf(sessionPlatform, initial.tab)]: Date.now(),
   });
+  const [healthCache, setHealthCache] = useState<
+    Partial<Record<Platform, HealthSectionsState>>
+  >({});
+  const healthCacheAtRef = useRef<Partial<Record<Platform, number>>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const now = useNow();
 
   const payload = cache[keyOf(platform, tab)];
+  const isHealthTab = tab === 'health';
+  const healthState = isHealthTab ? healthCache[platform] : undefined;
+  const updatedAt = isHealthTab
+    ? healthState?.fetchedAt ?? null
+    : payload?.status.fetchedAt ?? null;
 
   const applyPayload = useCallback(
     (key: CacheKey, next: DeveloperTabPayload) => {
@@ -95,7 +137,82 @@ export default function DeveloperDashboard({
     [],
   );
 
+  const applyHealthSection = useCallback(
+    (platformKey: Platform, sectionPayload: HealthSectionPayload) => {
+      setHealthCache((prev) => {
+        const current: HealthSectionsState =
+          prev[platformKey] ?? { errors: {}, fetchedAt: null };
+        const errors = { ...current.errors };
+        delete errors[sectionPayload.section];
+        const next: HealthSectionsState = {
+          ...current,
+          errors,
+          fetchedAt: Date.now(),
+        };
+
+        if (sectionPayload.section === 'checks') {
+          next.checks = sectionPayload.checks;
+        } else if (sectionPayload.section === 'gateway') {
+          next.gatewaySeries = sectionPayload.gatewaySeries;
+        } else if (sectionPayload.section === 'database') {
+          next.databaseSeries = sectionPayload.databaseSeries;
+        } else if (sectionPayload.section === 'workers') {
+          next.workers = sectionPayload.workers;
+          next.workersSample = sectionPayload.workersSample;
+        } else {
+          next.shards = sectionPayload.shards;
+        }
+
+        return { ...prev, [platformKey]: next };
+      });
+    },
+    [],
+  );
+
+  const loadHealthSection = useCallback(
+    async (platformKey: Platform, section: HealthSection) => {
+      setHealthCache((prev) => {
+        const current = prev[platformKey];
+        if (!current || !current.errors[section]) return prev;
+        const errors = { ...current.errors };
+        delete errors[section];
+        return { ...prev, [platformKey]: { ...current, errors } };
+      });
+
+      try {
+        const sectionPayload = await fetchHealthSection(platformKey, section);
+        applyHealthSection(platformKey, sectionPayload);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Could not load health data.';
+        setHealthCache((prev) => {
+          const current: HealthSectionsState =
+            prev[platformKey] ?? { errors: {}, fetchedAt: null };
+          return {
+            ...prev,
+            [platformKey]: {
+              ...current,
+              errors: { ...current.errors, [section]: message },
+            },
+          };
+        });
+      }
+    },
+    [applyHealthSection],
+  );
+
+  const loadHealth = useCallback(
+    (platformKey: Platform) =>
+      Promise.allSettled(
+        HEALTH_SECTIONS.map((section) =>
+          loadHealthSection(platformKey, section),
+        ),
+      ),
+    [loadHealthSection],
+  );
+
   useEffect(() => {
+    if (tab === 'health') return;
     let active = true;
     const key = keyOf(platform, tab);
 
@@ -125,7 +242,27 @@ export default function DeveloperDashboard({
     };
   }, [platform, tab, applyPayload]);
 
+  useEffect(() => {
+    if (tab !== 'health') return;
+    const cachedAt = healthCacheAtRef.current[platform] ?? 0;
+    if (Date.now() - cachedAt >= TAB_CACHE_MS) {
+      healthCacheAtRef.current[platform] = Date.now();
+      void loadHealth(platform);
+    }
+    const interval = setInterval(() => {
+      healthCacheAtRef.current[platform] = Date.now();
+      void loadHealth(platform);
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [platform, tab, loadHealth]);
+
   const reload = useCallback(async () => {
+    if (tab === 'health') {
+      healthCacheAtRef.current[platform] = Date.now();
+      await loadHealth(platform);
+      setError(null);
+      return;
+    }
     const key = keyOf(platform, tab);
     try {
       const next = await fetchTab(platform, tab, true);
@@ -136,7 +273,7 @@ export default function DeveloperDashboard({
         err instanceof Error ? err.message : 'Could not load dashboard data.',
       );
     }
-  }, [platform, tab, applyPayload]);
+  }, [platform, tab, applyPayload, loadHealth]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -158,11 +295,18 @@ export default function DeveloperDashboard({
   }
 
   function renderTab() {
+    if (tab === 'health') {
+      return (
+        <HealthTab
+          platform={platform}
+          health={healthCache[platform]}
+          onRetry={(section) => void loadHealthSection(platform, section)}
+        />
+      );
+    }
     if (!payload) return null;
     if (payload.tab === 'numbers') return <NumbersTab data={payload.data} />;
-    if (payload.tab === 'health') {
-      return <HealthTab platform={platform} data={payload.data} />;
-    }
+    if (payload.tab === 'health') return null;
     if (payload.tab === 'database') {
       return <DatabaseTab data={payload.data} />;
     }
@@ -270,9 +414,9 @@ export default function DeveloperDashboard({
           </nav>
 
           <div className="flex items-center gap-3 text-xs text-white/35">
-            {now != null && payload && (
+            {now != null && updatedAt != null && (
               <span className="whitespace-nowrap tabular-nums">
-                Updated {formatAgo(now - payload.status.fetchedAt)}
+                Updated {formatAgo(now - updatedAt)}
               </span>
             )}
             <button
@@ -287,7 +431,9 @@ export default function DeveloperDashboard({
         </div>
 
         <div className="mt-5">
-          {!payload ? (
+          {isHealthTab ? (
+            renderTab()
+          ) : !payload ? (
             error ? (
               <div className="space-y-3">
                 <Notice tone="bad">{error}</Notice>
@@ -301,9 +447,7 @@ export default function DeveloperDashboard({
                 </button>
               </div>
             ) : (
-              <div className="rounded-xl border border-white/10 bg-bg-card px-5 py-12 text-center text-sm text-white/40">
-                Loading…
-              </div>
+              <TabSkeleton tab={tab} platform={platform} />
             )
           ) : (
             <>

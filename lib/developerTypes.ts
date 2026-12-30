@@ -15,6 +15,20 @@ export function isDeveloperTab(value: unknown): value is DeveloperTab {
   return DEVELOPER_TABS.some((tab) => tab.id === value);
 }
 
+export const HEALTH_SECTIONS = [
+  'checks',
+  'gateway',
+  'database',
+  'workers',
+  'shards',
+] as const;
+
+export type HealthSection = (typeof HEALTH_SECTIONS)[number];
+
+export function isHealthSection(value: unknown): value is HealthSection {
+  return HEALTH_SECTIONS.includes(value as HealthSection);
+}
+
 export interface DeveloperStatus {
   reachable: boolean;
   online: boolean;
@@ -109,6 +123,24 @@ export interface HealthData {
   workers: WorkerInfo[];
   workersSample: boolean;
   shards: ShardInfo[];
+}
+
+export type HealthSectionPayload =
+  | { section: 'checks'; checks: HealthCheck[] }
+  | { section: 'gateway'; gatewaySeries: SeriesPoint[] }
+  | { section: 'database'; databaseSeries: SeriesPoint[] }
+  | { section: 'workers'; workers: WorkerInfo[]; workersSample: boolean }
+  | { section: 'shards'; shards: ShardInfo[] };
+
+export interface HealthSectionsState {
+  checks?: HealthCheck[];
+  gatewaySeries?: SeriesPoint[];
+  databaseSeries?: SeriesPoint[];
+  workers?: WorkerInfo[];
+  workersSample?: boolean;
+  shards?: ShardInfo[];
+  errors: Partial<Record<HealthSection, string>>;
+  fetchedAt: number | null;
 }
 
 export interface DatabaseTableInfo {

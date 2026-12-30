@@ -226,11 +226,13 @@ export function LineChart({
   format = formatInt,
   height = 140,
   emptyText = 'Not enough data yet.',
+  zeroBaseline = false,
 }: {
   points: SeriesPoint[];
   format?: (value: number) => string;
   height?: number;
   emptyText?: string;
+  zeroBaseline?: boolean;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hover, setHover] = useState<{
@@ -261,12 +263,16 @@ export function LineChart({
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min;
-  const lo =
-    span === 0
+  const lo = zeroBaseline
+    ? 0
+    : span === 0
       ? Math.max(0, min - Math.max(1, Math.abs(min) * 0.05))
       : Math.max(0, min - span * 0.15);
-  const hi =
-    span === 0 ? max + Math.max(1, Math.abs(max) * 0.05) : max + span * 0.1;
+  const hi = zeroBaseline
+    ? Math.max(max * 1.1, max + 1)
+    : span === 0
+      ? max + Math.max(1, Math.abs(max) * 0.05)
+      : max + span * 0.1;
   const range = hi - lo || 1;
 
   const x = (index: number) =>

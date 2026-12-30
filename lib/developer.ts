@@ -39,6 +39,8 @@ import type {
   GuildsData,
   HealthCheck,
   HealthData,
+  HealthSection,
+  HealthSectionPayload,
   NamedCount,
   NumbersData,
   RecentError,
@@ -1052,18 +1054,24 @@ async function loadNumbersData(
   };
 }
 
-async function loadHealthData(
+function fallbackShards(status: DeveloperStatus): ShardInfo[] {
+  return [
+    {
+      id: 0,
+      status: status.online && status.reachable ? 'online' : 'offline',
+      pingMs: status.gatewayPing,
+      guilds: status.guilds,
+    },
+  ];
+}
+
+function buildHealthChecks(
   platform: Platform,
   status: DeveloperStatus,
-): Promise<HealthData> {
+  runtime: BotRuntimeInfo,
+  memCurrent: { value: number | null; lastTimestamp: number | null } | null,
+): HealthCheck[] {
   const now = Date.now();
-  const [runtime, gw24, db24, memCurrent] = await Promise.all([
-    loadBotRuntime(platform),
-    loadMetricBuckets(platform, 'ping.gateway', DAY, '1h'),
-    loadMetricBuckets(platform, 'ping.db', DAY, '1h'),
-    loadMetricCurrent(platform, 'ping.memory'),
-  ]);
-
   const botLive = status.reachable && status.online;
   const catalog = FUNCTION_NAMES[platform];
   const loadedSet = new Set(runtime.functions);
@@ -1074,12 +1082,6 @@ async function loadHealthData(
     name,
     loaded: runtime.available ? loadedSet.has(name) : null,
   }));
-
-  const { workers, sample } = buildWorkers(
-    platform,
-    runtime,
-    status.online && status.reachable,
-  );
 
   const platformName = platformLabel(platform);
   const checks: HealthCheck[] = [];
@@ -1202,25 +1204,78 @@ async function loadHealthData(
     });
   }
 
-  const shards: ShardInfo[] = runtime.shards.length
-    ? runtime.shards
-    : [
-        {
-          id: 0,
-          status: status.online && status.reachable ? 'online' : 'offline',
-          pingMs: status.gatewayPing,
-          guilds: status.guilds,
-        },
-      ];
+  return checks;
+}
+
+async function loadHealthData(
+  platform: Platform,
+  status: DeveloperStatus,
+): Promise<HealthData> {
+  const [runtime, gw24, db24, memCurrent] = await Promise.all([
+    loadBotRuntime(platform),
+    loadMetricBuckets(platform, 'ping.gateway', DAY, '1h'),
+    loadMetricBuckets(platform, 'ping.db', DAY, '1h'),
+    loadMetricCurrent(platform, 'ping.memory'),
+  ]);
+  const { workers, sample } = buildWorkers(
+    platform,
+    runtime,
+    status.online && status.reachable,
+  );
 
   return {
-    checks,
+    checks: buildHealthChecks(platform, status, runtime, memCurrent),
     gatewaySeries: seriesFromMetric(gw24, true),
     databaseSeries: seriesFromMetric(db24, true),
     workers,
     workersSample: sample,
-    shards,
+    shards: runtime.shards.length ? runtime.shards : fallbackShards(status),
   };
+}
+
+export async function loadHealthSection(
+  platform: Platform,
+  section: HealthSection,
+): Promise<HealthSectionPayload> {
+  switch (section) {
+    case 'checks': {
+      const [status, runtime, memCurrent] = await Promise.all([
+        loadDeveloperStatus(platform),
+        loadBotRuntime(platform),
+        loadMetricCurrent(platform, 'ping.memory'),
+      ]);
+      return {
+        section,
+        checks: buildHealthChecks(platform, status, runtime, memCurrent),
+      };
+    }
+    case 'gateway': {
+      const gw24 = await loadMetricBuckets(platform, 'ping.gateway', DAY, '1h');
+      return { section, gatewaySeries: seriesFromMetric(gw24, true) };
+    }
+    case 'database': {
+      const db24 = await loadMetricBuckets(platform, 'ping.db', DAY, '1h');
+      return { section, databaseSeries: seriesFromMetric(db24, true) };
+    }
+    case 'workers': {
+      const [health, runtime] = await Promise.all([
+        loadHealth(platform),
+        loadBotRuntime(platform),
+      ]);
+      const { workers, sample } = buildWorkers(
+        platform,
+        runtime,
+        Boolean(health?.online),
+      );
+      return { section, workers, workersSample: sample };
+    }
+    case 'shards': {
+      const runtime = await loadBotRuntime(platform);
+      if (runtime.shards.length) return { section, shards: runtime.shards };
+      const status = await loadDeveloperStatus(platform);
+      return { section, shards: fallbackShards(status) };
+    }
+  }
 }
 
 function buildDatabaseTables(overview: DbOverview): DatabaseTableInfo[] {

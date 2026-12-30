@@ -192,6 +192,7 @@ export default function DatabaseTab({ data }: { data: DatabaseData }) {
               value: point.bytes,
             }))}
             format={formatBytes}
+            zeroBaseline
             emptyText="No database growth data yet."
           />
         </Card>

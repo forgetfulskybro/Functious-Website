@@ -93,7 +93,11 @@ export default function NumbersTab({ data }: { data: NumbersData }) {
             title="Database growth"
             subtitle="Estimated total size by day · last 14 days."
           >
-            <LineChart points={data.growthSeries} format={formatBytes} />
+            <LineChart
+              points={data.growthSeries}
+              format={formatBytes}
+              zeroBaseline
+            />
           </Card>
         </div>
 

@@ -71,7 +71,10 @@ export function formatBytes(n: number | null | undefined): string {
   const kb = n / 1024;
   if (kb < 1024) return `${kb >= 100 ? Math.round(kb) : kb.toFixed(1)} KB`;
   const mb = kb / 1024;
-  if (mb < 1024) return `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB`;
+  if (mb < 1024) {
+    if (mb >= 100) return `${Math.round(mb)} MB`;
+    return `${mb >= 10 ? mb.toFixed(1) : mb.toFixed(2)} MB`;
+  }
   const gb = mb / 1024;
   return `${gb.toFixed(2)} GB`;
 }
